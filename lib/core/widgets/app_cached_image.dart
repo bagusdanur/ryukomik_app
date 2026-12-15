@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/api_endpoints.dart';
 import '../constants/app_assets.dart';
+import '../services/app_image_cache.dart';
 import '../theme/app_colors.dart';
 
 class AppCachedImage extends StatelessWidget {
@@ -27,6 +28,18 @@ class AppCachedImage extends StatelessWidget {
     this.httpHeaders,
   });
 
+  Widget _buildErrorBox() {
+    return Container(
+      width: width,
+      height: height,
+      color: AppColors.surface,
+      alignment: Alignment.center,
+      child:
+          errorIcon ??
+          const Icon(Icons.broken_image_rounded, color: AppColors.textMuted),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final normalized = ApiEndpoints.normalizeImageUrl(imageUrl);
@@ -38,9 +51,13 @@ class AppCachedImage extends StatelessWidget {
       ...autoHeaders,
       if (httpHeaders != null) ...httpHeaders!,
     };
+    final fallbackUrl = normalized.isEmpty
+        ? null
+        : ApiEndpoints.fallbackProxyImageUrl(resolvedUrl);
 
     final child = CachedNetworkImage(
       imageUrl: resolvedUrl,
+      cacheManager: AppImageCache.coverManager,
       width: width,
       height: height,
       fit: fit,
@@ -52,15 +69,25 @@ class AppCachedImage extends StatelessWidget {
       useOldImageOnUrlChange: true,
       placeholder: (context, url) =>
           _ImagePlaceholder(width: width, height: height),
-      errorWidget: (context, url, error) => Container(
-        width: width,
-        height: height,
-        color: AppColors.surface,
-        alignment: Alignment.center,
-        child:
-            errorIcon ??
-            const Icon(Icons.broken_image_rounded, color: AppColors.textMuted),
-      ),
+      errorWidget: (context, url, error) {
+        if (fallbackUrl == null) return _buildErrorBox();
+        final fallbackHeaders = ApiEndpoints.imageHeadersFor(fallbackUrl);
+        return CachedNetworkImage(
+          imageUrl: fallbackUrl,
+          cacheManager: AppImageCache.coverManager,
+          width: width,
+          height: height,
+          fit: fit,
+          filterQuality: FilterQuality.low,
+          fadeInDuration: const Duration(milliseconds: 120),
+          fadeOutDuration: const Duration(milliseconds: 80),
+          memCacheWidth: memCacheWidth,
+          httpHeaders: fallbackHeaders.isEmpty ? null : fallbackHeaders,
+          placeholder: (context, url) =>
+              _ImagePlaceholder(width: width, height: height),
+          errorWidget: (context, url, error) => _buildErrorBox(),
+        );
+      },
     );
 
     if (borderRadius == null) return child;

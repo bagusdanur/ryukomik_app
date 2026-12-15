@@ -22,8 +22,10 @@ class ApiEndpoints {
   }
 
   /// Normalizes backend image URLs across all sources:
-  /// - Rewrites localhost/127.0.0.1 backend proxy URLs (e.g. komikid) to [_base]
+  /// - Rewrites localhost/127.0.0.1 and legacy backend hosts (api.ryukomik.com,
+  ///   *.instabox.tech) to [_base]
   /// - Fixes migrated Komiku thumbnail hosts to thumbnail.komiku.to
+  /// - Routes Sekte (Source 7) ISP-blocked image hosts through backend image proxy
   static String normalizeImageUrl(String rawUrl) {
     var value = rawUrl.trim();
     if (value.isEmpty) return '';
@@ -36,12 +38,67 @@ class ApiEndpoints {
       value = '$_base${localMatch.group(1)}';
     }
 
+    final legacyBackendMatch = RegExp(
+      r'^https?://(?:api\.ryukomik\.com|[a-z0-9-]+\.instabox\.tech)(/.*)$',
+      caseSensitive: false,
+    ).firstMatch(value);
+    if (legacyBackendMatch != null) {
+      value = '$_base${legacyBackendMatch.group(1)}';
+    }
+
     value = value.replaceAll(
       RegExp(r'://thumbnail\.komiku\.(?:org|id|co\.id|to)/'),
       '://thumbnail.komiku.to/',
     );
 
+    final uri = Uri.tryParse(value);
+    if (uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        _isSekteImageHost(uri.host.toLowerCase())) {
+      return '$_base/luvyaa/image?url=${Uri.encodeComponent(value)}';
+    }
+
     return value;
+  }
+
+  static bool _isSekteImageHost(String host) {
+    return host == 'sektedoujin.cc' ||
+        host == 'sektedoujin.com' ||
+        host.endsWith('.sektedoujin.com') ||
+        host == 'cdnasu.xyz' ||
+        host == 'cdn.komikindo.info' ||
+        host == 'cdnkomikindo.xyz' ||
+        host == 'wibulep.xyz' ||
+        host == 'cdnime.xyz' ||
+        host == 'cdnfgo.xyz' ||
+        host == 'uqni.net' ||
+        host.endsWith('.uqni.net');
+  }
+
+  static bool _isKiryuuCoverHost(String host) {
+    return host == 'kiryuu.to' ||
+        host.endsWith('.kiryuu.to') ||
+        host == 'kiryuu.org' ||
+        host.endsWith('.kiryuu.org');
+  }
+
+  /// Returns a backend proxy fallback URL when a direct external image host fails
+  /// (e.g. blocked or throttled on mobile ISP). Returns null if already proxied.
+  static String? fallbackProxyImageUrl(String resolvedUrl) {
+    final trimmed = resolvedUrl.trim();
+    if (trimmed.isEmpty || isBackendUrl(trimmed)) return null;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return null;
+    }
+
+    final host = uri.host.toLowerCase();
+    if (_isKiryuuCoverHost(host)) {
+      return '$_base/kiryuu/image?url=${Uri.encodeComponent(trimmed)}';
+    }
+
+    return '$_base/luvyaa/image?url=${Uri.encodeComponent(trimmed)}';
   }
 
   static const String _browserUserAgent =
@@ -57,7 +114,8 @@ class ApiEndpoints {
     final host = uri.host.toLowerCase();
     final headers = <String, String>{
       'User-Agent': _browserUserAgent,
-      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      // Avoid image/avif so CDNs serve Android-safe WebP/JPEG/PNG.
+      'Accept': 'image/webp,image/jpeg,image/png,*/*;q=0.8',
     };
 
     if (host == backendHost) {
@@ -67,17 +125,12 @@ class ApiEndpoints {
       return headers;
     }
 
-    if (host == 'sektedoujin.cc' ||
-        host.endsWith('.sektedoujin.com') ||
-        host == 'sektedoujin.com' ||
-        host == 'cdnasu.xyz' ||
-        host == 'cdn.komikindo.info' ||
-        host == 'cdnkomikindo.xyz' ||
-        host == 'wibulep.xyz' ||
-        host == 'cdnime.xyz' ||
-        host == 'cdnfgo.xyz' ||
-        host == 'uqni.net' ||
-        host.endsWith('.uqni.net')) {
+    // Kiryuu rejects requests that send a Referer header.
+    if (_isKiryuuCoverHost(host) || host == 'cdn.kiryuu.io') {
+      return headers;
+    }
+
+    if (_isSekteImageHost(host)) {
       headers['Referer'] = 'https://sektedoujin.cc/';
       return headers;
     }

@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/constants/supabase_config.dart';
 import 'core/constants/storage_boxes.dart';
+import 'core/services/app_image_cache.dart';
 import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_loading.dart';
@@ -17,6 +19,7 @@ import 'pages/update/force_update_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  CachedNetworkImageProvider.defaultCacheManager = AppImageCache.coverManager;
   PaintingBinding.instance.imageCache.maximumSize = 220;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 120 << 20;
   final bootstrap = _bootstrapApp();

@@ -7,6 +7,7 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
+import '../../core/services/app_image_cache.dart';
 import '../../core/services/comment_service.dart';
 import '../../core/services/xp_service.dart';
 import '../../core/storage/history_storage.dart';
@@ -74,8 +75,6 @@ class _ChapterPageState extends State<ChapterPage> {
   bool restoringProgress = false;
   final Set<String> _precachedChapterImages = <String>{};
   int _lastChapterPrecacheIndex = -1;
-  static const String _doujindesuImageProxyBase =
-      'https://cdn.kanimenia778.workers.dev/?url=';
 
   @override
   void initState() {
@@ -411,18 +410,7 @@ class _ChapterPageState extends State<ChapterPage> {
   }
 
   String _chapterImageUrl(String url) {
-    final normalized = ApiEndpoints.normalizeImageUrl(url);
-    if (normalized.isEmpty ||
-        ApiEndpoints.isBackendUrl(normalized) ||
-        widget.source != MangaSource.doujindesu) {
-      return normalized;
-    }
-
-    if (normalized.startsWith(_doujindesuImageProxyBase)) {
-      return normalized;
-    }
-
-    return '$_doujindesuImageProxyBase${Uri.encodeComponent(normalized)}';
+    return ApiEndpoints.normalizeImageUrl(url);
   }
 
   void _showCommentsSheet() {
@@ -543,17 +531,22 @@ class _ChapterPageState extends State<ChapterPage> {
     final data = chapter;
     if (!mounted || data == null || data.images.isEmpty) return;
 
-    final start = index.clamp(0, data.images.length - 1).toInt();
-    if (start == _lastChapterPrecacheIndex) return;
-    _lastChapterPrecacheIndex = start;
+    final current = index.clamp(0, data.images.length - 1).toInt();
+    if (current == _lastChapterPrecacheIndex) return;
+    _lastChapterPrecacheIndex = current;
+
+    // Precache pages ahead of the current page so we never compete with
+    // the immediately visible page on first paint.
+    final start = current + 1;
+    if (start >= data.images.length) return;
 
     const preloadCount = 2;
-    final end = (start + preloadCount).clamp(0, data.images.length);
+    final end = (start + preloadCount).clamp(start, data.images.length);
     final urls = data.images
         .sublist(start, end)
         .where((url) => url.trim().isNotEmpty)
         .map(_chapterImageUrl)
-        .where(_precachedChapterImages.add)
+        .where((url) => url.isNotEmpty && _precachedChapterImages.add(url))
         .toList(growable: false);
 
     if (urls.isEmpty) return;
@@ -566,7 +559,7 @@ class _ChapterPageState extends State<ChapterPage> {
           precacheImage(
             CachedNetworkImageProvider(
               url,
-              maxWidth: highQuality ? null : 900,
+              cacheManager: AppImageCache.chapterManager,
               headers: headers.isEmpty ? null : headers,
             ),
             context,
