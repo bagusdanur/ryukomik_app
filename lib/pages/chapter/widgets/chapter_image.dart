@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../../core/services/demo_preview_data.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_loading.dart';
+import '../../../core/widgets/preview_artwork.dart';
 
 class ChapterImage extends StatelessWidget {
   final String image;
@@ -16,6 +18,12 @@ class ChapterImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DemoPreviewData.isPreviewImage(image)) {
+      return RepaintBoundary(
+        child: PreviewArtwork(uri: image, isReaderPage: true),
+      );
+    }
+
     return RepaintBoundary(
       child: CachedNetworkImage(
         imageUrl: image,

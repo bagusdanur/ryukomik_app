@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/app_assets.dart';
+import '../services/demo_preview_data.dart';
 import '../theme/app_colors.dart';
+import 'preview_artwork.dart';
 
 class AppCachedImage extends StatelessWidget {
   final String imageUrl;
@@ -28,7 +30,9 @@ class AppCachedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = CachedNetworkImage(
+    final Widget child = DemoPreviewData.isPreviewImage(imageUrl)
+        ? PreviewArtwork(uri: imageUrl, width: width, height: height)
+        : CachedNetworkImage(
       imageUrl: imageUrl.isEmpty ? AppAssets.placeholderImage : imageUrl,
       width: width,
       height: height,

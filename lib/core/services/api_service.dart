@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../constants/api_endpoints.dart';
 import '../constants/manga_source.dart';
 import '../storage/api_cache_storage.dart';
+import 'demo_preview_data.dart';
 import '../../models/manga_model.dart';
 import '../../models/search_model.dart';
 import '../../models/detail_model.dart';
@@ -92,6 +93,10 @@ class ApiService {
     String slug, {
     MangaSource source = defaultSource,
   }) async {
+    if (DemoPreviewData.isPreviewSlug(slug)) {
+      return DemoPreviewData.detailFor(slug);
+    }
+
     final json = await _getJson(
       ApiEndpoints.detail(source, slug),
       cacheDuration: const Duration(hours: 1),
@@ -104,6 +109,10 @@ class ApiService {
     String slug, {
     MangaSource source = defaultSource,
   }) async {
+    if (DemoPreviewData.isPreviewSlug(slug)) {
+      return DemoPreviewData.chapterFor(slug);
+    }
+
     final json = await _getJson(
       ApiEndpoints.chapter(source, slug),
       cacheDuration: const Duration(hours: 12),
