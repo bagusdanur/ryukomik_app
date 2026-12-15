@@ -34,6 +34,46 @@ class DetailModel {
           .toList(),
     );
   }
+
+  /// True when the raw [chapters] list is already ordered newest-first
+  /// (e.g. Ch 40 -> Ch 1). Falls back to newest-first if numbers cannot be compared.
+  bool get isChaptersDescending {
+    if (chapters.length < 2) return true;
+    final firstNum = _chapterNumber(chapters.first.title);
+    final lastNum = _chapterNumber(chapters.last.title);
+    if (firstNum != null && lastNum != null && firstNum != lastNum) {
+      return firstNum > lastNum;
+    }
+    return true;
+  }
+
+  List<ChapterModel> get chaptersNewestFirst {
+    if (chapters.length < 2) return chapters;
+    return isChaptersDescending ? chapters : chapters.reversed.toList();
+  }
+
+  List<ChapterModel> get chaptersOldestFirst {
+    if (chapters.length < 2) return chapters;
+    return isChaptersDescending ? chapters.reversed.toList() : chapters;
+  }
+
+  ChapterModel? get firstChapter =>
+      chapters.isEmpty ? null : chaptersOldestFirst.first;
+
+  ChapterModel? get latestChapter =>
+      chapters.isEmpty ? null : chaptersNewestFirst.first;
+
+  static double? _chapterNumber(String title) {
+    final match = RegExp(
+      r'(?:chapter|chap|ch\.?)\s*([0-9]+(?:\.[0-9]+)?)',
+      caseSensitive: false,
+    ).firstMatch(title);
+    if (match != null) {
+      return double.tryParse(match.group(1)!);
+    }
+    final fallback = RegExp(r'([0-9]+(?:\.[0-9]+)?)').firstMatch(title);
+    return fallback == null ? null : double.tryParse(fallback.group(1)!);
+  }
 }
 
 class ChapterModel {

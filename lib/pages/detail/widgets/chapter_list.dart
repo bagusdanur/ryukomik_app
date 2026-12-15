@@ -65,19 +65,22 @@ class _ChapterListState extends State<ChapterList> {
 
   @override
   Widget build(BuildContext context) {
+    final orderedNewest = _chaptersNewestFirst(widget.chapters);
+    final firstChapter = orderedNewest.isEmpty ? null : orderedNewest.last;
+    final latestChapter = orderedNewest.isEmpty ? null : orderedNewest.first;
+
+    final baseOrder = newestFirst
+        ? orderedNewest
+        : orderedNewest.reversed.toList(growable: false);
     final normalizedQuery = query.trim().toLowerCase();
-    final filtered = normalizedQuery.isEmpty
-        ? widget.chapters
-        : widget.chapters
+    final displayChapters = normalizedQuery.isEmpty
+        ? baseOrder
+        : baseOrder
               .where(
                 (chapter) =>
                     chapter.title.toLowerCase().contains(normalizedQuery),
               )
               .toList(growable: false);
-
-    final displayChapters = newestFirst
-        ? filtered.reversed.toList(growable: false)
-        : filtered;
     final shownChapters = displayChapters.length > visibleLimit
         ? displayChapters.take(visibleLimit).toList(growable: false)
         : displayChapters;
@@ -148,7 +151,9 @@ class _ChapterListState extends State<ChapterList> {
                 ],
               ),
 
-              if (widget.chapters.length >= 2) ...[
+              if (widget.chapters.length >= 2 &&
+                  firstChapter != null &&
+                  latestChapter != null) ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -156,8 +161,8 @@ class _ChapterListState extends State<ChapterList> {
                       child: _QuickJumpChip(
                         icon: Icons.first_page_rounded,
                         label: 'Ch. Pertama',
-                        subtitle: widget.chapters.first.title,
-                        onTap: () => _openChapter(widget.chapters.first),
+                        subtitle: firstChapter.title,
+                        onTap: () => _openChapter(firstChapter),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -165,9 +170,9 @@ class _ChapterListState extends State<ChapterList> {
                       child: _QuickJumpChip(
                         icon: Icons.last_page_rounded,
                         label: 'Ch. Terbaru',
-                        subtitle: widget.chapters.last.title,
+                        subtitle: latestChapter.title,
                         accent: true,
-                        onTap: () => _openChapter(widget.chapters.last),
+                        onTap: () => _openChapter(latestChapter),
                       ),
                     ),
                   ],
@@ -471,6 +476,26 @@ class _ChapterListState extends State<ChapterList> {
         visibleLimit = _pageSize;
       });
     });
+  }
+
+  List<ChapterModel> _chaptersNewestFirst(List<ChapterModel> raw) {
+    if (raw.length < 2) return raw;
+    final firstNum = _extractChapterNum(raw.first.title);
+    final lastNum = _extractChapterNum(raw.last.title);
+    if (firstNum != null && lastNum != null && firstNum < lastNum) {
+      return raw.reversed.toList(growable: false);
+    }
+    return raw;
+  }
+
+  double? _extractChapterNum(String title) {
+    final match = RegExp(
+      r'(?:chapter|chap|ch\.?)\s*([0-9]+(?:\.[0-9]+)?)',
+      caseSensitive: false,
+    ).firstMatch(title);
+    if (match != null) return double.tryParse(match.group(1)!);
+    final fallback = RegExp(r'([0-9]+(?:\.[0-9]+)?)').firstMatch(title);
+    return fallback == null ? null : double.tryParse(fallback.group(1)!);
   }
 }
 

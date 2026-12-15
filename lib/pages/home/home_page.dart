@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/constants/manga_source.dart';
@@ -290,10 +291,16 @@ class _HomePageState extends State<HomePage> {
 
       Future<void>.delayed(const Duration(milliseconds: 450), () {
         if (!mounted) return;
-        for (final url in urls) {
+        for (final rawUrl in urls) {
+          final url = ApiEndpoints.normalizeImageUrl(rawUrl);
+          if (url.isEmpty) continue;
+          final headers = ApiEndpoints.imageHeadersFor(url);
           unawaited(
             precacheImage(
-              CachedNetworkImageProvider(url),
+              CachedNetworkImageProvider(
+                url,
+                headers: headers.isEmpty ? null : headers,
+              ),
               context,
             ).catchError((_) {}),
           );

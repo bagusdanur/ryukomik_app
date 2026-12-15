@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../../core/constants/api_endpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_loading.dart';
 
@@ -16,9 +17,13 @@ class ChapterImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedUrl = ApiEndpoints.normalizeImageUrl(image);
+    final headers = ApiEndpoints.imageHeadersFor(resolvedUrl);
+
     return RepaintBoundary(
       child: CachedNetworkImage(
-        imageUrl: image,
+        imageUrl: resolvedUrl,
+        httpHeaders: headers.isEmpty ? null : headers,
         fit: BoxFit.fitWidth,
         width: double.infinity,
         filterQuality: FilterQuality.low,

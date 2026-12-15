@@ -15,6 +15,84 @@ class ApiEndpoints {
       'Authorization': 'Bearer $_tempBearerToken',
   };
 
+  static String get baseUrl => _base;
+
+  static String get backendHost => Uri.parse(_base).host.toLowerCase();
+
+  static bool isBackendUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null) return false;
+    return uri.host.toLowerCase() == backendHost;
+  }
+
+  /// Normalizes backend image URLs across all sources:
+  /// - Rewrites localhost/127.0.0.1 backend proxy URLs (e.g. komikid) to [_base]
+  /// - Fixes migrated Komiku thumbnail hosts to thumbnail.komiku.to
+  static String normalizeImageUrl(String rawUrl) {
+    var value = rawUrl.trim();
+    if (value.isEmpty) return '';
+
+    final localMatch = RegExp(
+      r'^https?://(?:127\.0\.0\.1|localhost)(?::\d+)?(/.*)$',
+      caseSensitive: false,
+    ).firstMatch(value);
+    if (localMatch != null) {
+      value = '$_base${localMatch.group(1)}';
+    }
+
+    value = value.replaceAll(
+      RegExp(r'://thumbnail\.komiku\.(?:org|id|co\.id|to)/'),
+      '://thumbnail.komiku.to/',
+    );
+
+    return value;
+  }
+
+  /// Returns required auth/referer headers for loading cover & chapter images.
+  static Map<String, String> imageHeadersFor(String rawUrl) {
+    final normalized = normalizeImageUrl(rawUrl);
+    final uri = Uri.tryParse(normalized);
+    if (uri == null) return const {};
+
+    final host = uri.host.toLowerCase();
+    if (host == backendHost) {
+      return {
+        if (_tempBearerToken.isNotEmpty)
+          'Authorization': 'Bearer $_tempBearerToken',
+      };
+    }
+
+    if (host == 'sektedoujin.cc' ||
+        host.endsWith('.sektedoujin.com') ||
+        host == 'sektedoujin.com' ||
+        host == 'cdnasu.xyz' ||
+        host == 'cdn.komikindo.info' ||
+        host == 'cdnkomikindo.xyz' ||
+        host == 'wibulep.xyz' ||
+        host == 'cdnime.xyz' ||
+        host == 'cdnfgo.xyz' ||
+        host == 'uqni.net' ||
+        host.endsWith('.uqni.net')) {
+      return const {'Referer': 'https://sektedoujin.cc/'};
+    }
+
+    if (host == 'pic.desu.xxx' ||
+        host == 'doujin.desu.xxx' ||
+        host == 'cdn.doujindesu.dev' ||
+        host == 'desu.pics' ||
+        host.endsWith('.desu.pics') ||
+        host == 'desu.photos' ||
+        host.endsWith('.desu.photos') ||
+        host == 'doujindesu.tv' ||
+        host.endsWith('.doujindesu.tv') ||
+        host == 'doujindesu.com' ||
+        host.endsWith('.doujindesu.com')) {
+      return const {'Referer': 'https://doujin.desu.xxx/'};
+    }
+
+    return const {};
+  }
+
   static String home(MangaSource source) => '$_base/${source.path}/home';
 
   static String search(MangaSource source, String query) {

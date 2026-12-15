@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../constants/api_endpoints.dart';
 import '../constants/app_assets.dart';
 import '../theme/app_colors.dart';
 
@@ -28,8 +29,18 @@ class AppCachedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final normalized = ApiEndpoints.normalizeImageUrl(imageUrl);
+    final resolvedUrl = normalized.isEmpty
+        ? AppAssets.placeholderImage
+        : normalized;
+    final autoHeaders = ApiEndpoints.imageHeadersFor(resolvedUrl);
+    final mergedHeaders = {
+      ...autoHeaders,
+      if (httpHeaders != null) ...httpHeaders!,
+    };
+
     final child = CachedNetworkImage(
-      imageUrl: imageUrl.isEmpty ? AppAssets.placeholderImage : imageUrl,
+      imageUrl: resolvedUrl,
       width: width,
       height: height,
       fit: fit,
@@ -37,7 +48,7 @@ class AppCachedImage extends StatelessWidget {
       fadeInDuration: const Duration(milliseconds: 120),
       fadeOutDuration: const Duration(milliseconds: 80),
       memCacheWidth: memCacheWidth,
-      httpHeaders: httpHeaders,
+      httpHeaders: mergedHeaders.isEmpty ? null : mergedHeaders,
       useOldImageOnUrlChange: true,
       placeholder: (context, url) =>
           _ImagePlaceholder(width: width, height: height),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
@@ -548,10 +549,17 @@ class _TerbaruPageState extends State<TerbaruPage> {
 
       Future<void>.delayed(const Duration(milliseconds: 120), () {
         if (!mounted) return;
-        for (final url in urls) {
+        for (final rawUrl in urls) {
+          final url = ApiEndpoints.normalizeImageUrl(rawUrl);
+          if (url.isEmpty) continue;
+          final headers = ApiEndpoints.imageHeadersFor(url);
           unawaited(
             precacheImage(
-              CachedNetworkImageProvider(url, maxWidth: 360),
+              CachedNetworkImageProvider(
+                url,
+                maxWidth: 360,
+                headers: headers.isEmpty ? null : headers,
+              ),
               context,
             ).catchError((_) {}),
           );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
@@ -410,16 +411,18 @@ class _ChapterPageState extends State<ChapterPage> {
   }
 
   String _chapterImageUrl(String url) {
-    final trimmed = url.trim();
-    if (trimmed.isEmpty || widget.source != MangaSource.doujindesu) {
-      return trimmed;
+    final normalized = ApiEndpoints.normalizeImageUrl(url);
+    if (normalized.isEmpty ||
+        ApiEndpoints.isBackendUrl(normalized) ||
+        widget.source != MangaSource.doujindesu) {
+      return normalized;
     }
 
-    if (trimmed.startsWith(_doujindesuImageProxyBase)) {
-      return trimmed;
+    if (normalized.startsWith(_doujindesuImageProxyBase)) {
+      return normalized;
     }
 
-    return '$_doujindesuImageProxyBase${Uri.encodeComponent(trimmed)}';
+    return '$_doujindesuImageProxyBase${Uri.encodeComponent(normalized)}';
   }
 
   void _showCommentsSheet() {
@@ -558,9 +561,14 @@ class _ChapterPageState extends State<ChapterPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (final url in urls) {
+        final headers = ApiEndpoints.imageHeadersFor(url);
         unawaited(
           precacheImage(
-            CachedNetworkImageProvider(url, maxWidth: highQuality ? null : 900),
+            CachedNetworkImageProvider(
+              url,
+              maxWidth: highQuality ? null : 900,
+              headers: headers.isEmpty ? null : headers,
+            ),
             context,
           ).catchError((_) {}),
         );

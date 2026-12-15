@@ -193,8 +193,8 @@ class _DetailPageState extends State<DetailPage> {
                                         );
                                         return;
                                       }
-                                      if (detail!.chapters.isNotEmpty) {
-                                        final first = detail!.chapters.first;
+                                      final first = detail!.firstChapter;
+                                      if (first != null) {
                                         _openChapter(
                                           chapterSlug: first.slug,
                                           chapterTitle: first.title,
@@ -391,13 +391,14 @@ class _DetailQuickActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasChapters = detail.chapters.isNotEmpty;
+    final firstChapter = detail.firstChapter;
+    final hasChapters = firstChapter != null;
     final hasHistory = lastRead != null;
     final buttonTitle = hasHistory ? 'Lanjut Baca' : 'Mulai Baca';
     final buttonSub = hasHistory
         ? chapterLabelBuilder(lastRead!.chapterTitle)
         : hasChapters
-        ? chapterLabelBuilder(detail.chapters.first.title)
+        ? chapterLabelBuilder(firstChapter.title)
         : 'Belum ada chapter';
 
     return Padding(
