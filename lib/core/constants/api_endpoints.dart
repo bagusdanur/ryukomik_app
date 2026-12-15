@@ -1,13 +1,9 @@
 import 'manga_source.dart';
 
 class ApiEndpoints {
-  // Sementara memakai tunnel Instabox karena api.ryukomik.com sedang down.
-  // Saat api.ryukomik.com pulih, kembalikan _base ke 'https://api.ryukomik.com'
-  // dan kosongkan _tempBearerToken.
-  static const String _base =
-      'https://3012-agq7gtbvzxdbbmev26nbscgtla.instabox.tech';
-  static const String _tempBearerToken =
-      'ibp_zzPczyg6TPCtM77rVBp4m3P4LeYixSNKCpSSVxu4Nqk';
+  // Backend sementara selama api.ryukomik.com down.
+  static const String _base = 'https://test.ryugamezone.net';
+  static const String _tempBearerToken = '';
 
   static Map<String, String> get defaultHeaders => {
     'Accept': 'application/json',

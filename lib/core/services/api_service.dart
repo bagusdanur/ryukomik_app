@@ -49,7 +49,7 @@ class ApiService {
     try {
       final response = await http
           .get(Uri.parse(url), headers: ApiEndpoints.defaultHeaders)
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 12));
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final staleBody = ApiCacheStorage.getStale(url);
@@ -129,34 +129,38 @@ class ApiService {
   static Future<Map<String, List<MangaModel>>> fetchHome({
     MangaSource source = defaultSource,
   }) async {
-    try {
-      final json = await _getJson(
-        ApiEndpoints.home(source),
-        cacheDuration: const Duration(minutes: 5),
-      );
+    final supportsHomeEndpoint =
+        source == MangaSource.kiryuu || source == MangaSource.komiku;
 
-      final data = json is Map ? json['data'] : null;
-      if (data is Map) {
-        final terbaru = _parseMangaList(data['terbaru'], source);
-        final populerManga = _parseMangaList(data['populer_manga'], source);
-        final populerManhwa = _parseMangaList(data['populer_manhwa'], source);
-        final populerManhua = _parseMangaList(data['populer_manhua'], source);
+    if (supportsHomeEndpoint) {
+      try {
+        final json = await _getJson(
+          ApiEndpoints.home(source),
+          cacheDuration: const Duration(minutes: 5),
+        );
 
-        if (terbaru.isNotEmpty ||
-            populerManga.isNotEmpty ||
-            populerManhwa.isNotEmpty ||
-            populerManhua.isNotEmpty) {
-          return {
-            'terbaru': terbaru,
-            'populerManga': populerManga,
-            'populerManhwa': populerManhwa,
-            'populerManhua': populerManhua,
-          };
+        final data = json is Map ? json['data'] : null;
+        if (data is Map) {
+          final terbaru = _parseMangaList(data['terbaru'], source);
+          final populerManga = _parseMangaList(data['populer_manga'], source);
+          final populerManhwa = _parseMangaList(data['populer_manhwa'], source);
+          final populerManhua = _parseMangaList(data['populer_manhua'], source);
+
+          if (terbaru.isNotEmpty ||
+              populerManga.isNotEmpty ||
+              populerManhwa.isNotEmpty ||
+              populerManhua.isNotEmpty) {
+            return {
+              'terbaru': terbaru,
+              'populerManga': populerManga,
+              'populerManhwa': populerManhwa,
+              'populerManhua': populerManhua,
+            };
+          }
         }
+      } catch (_) {
+        // Fall back to /pustaka below.
       }
-    } catch (_) {
-      // Some sources (such as kiryuu, josei, luvyaa, komikid) expose /pustaka
-      // rather than /home; fall through to pustaka feed below.
     }
 
     final pustaka = await fetchTerbaru(1, source: source);
