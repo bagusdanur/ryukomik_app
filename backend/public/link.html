@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hubungkan Premium Ryukomik</title>
+<style>body{background:#101218;color:#eee;font:16px system-ui;margin:0;padding:24px}main{max-width:480px;margin:40px auto}button,a{display:block;padding:14px;margin:14px 0;border-radius:12px}button{width:100%;background:#e9ebff;border:0;color:#111;font-size:16px}a{color:#b5bfff}p{line-height:1.6;overflow-wrap:anywhere}button:disabled{opacity:.5}</style>
+</head><body><main><h1>Hubungkan Premium Web</h1>
+<p>Premium tetap aktif di web dan APK, mengikuti masa aktif akun web. Satu akun web dapat dihubungkan ke satu akun APK.</p>
+<p id="target">Memeriksa permintaan…</p>
+<a href="/premium-pay" target="_blank" rel="noopener">Masuk ke akun premium di web</a>
+<p>Setelah login di tab web, kembali ke halaman ini dan periksa akun sebelum konfirmasi.</p>
+<button id="check" disabled>Periksa akun web</button><p id="account"></p>
+<button id="confirm" disabled>Konfirmasi Hubungkan Premium</button><p id="status" role="status"></p>
+<a id="back" href="ryukomik://premium-linked" hidden>Kembali ke APK Ryukomik</a>
+<script src="/api/app/v1/link.js" defer></script></main></body></html>

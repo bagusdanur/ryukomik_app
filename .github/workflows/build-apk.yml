@@ -1,0 +1,168 @@
+name: Build Ryukomik APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Tipe build APK"
+        type: choice
+        default: "release"
+        options:
+          - release
+          - debug
+      apk_target:
+        description: "Target arsitektur (arm64 paling cepat untuk HP modern)"
+        type: choice
+        default: "arm64"
+        options:
+          - arm64
+          - universal
+          - split
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "backend/**"
+      - "supabase/**"
+      - "**.md"
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle 8.14 & Cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.9"
+          channel: "stable"
+          cache: true
+
+      - name: Prepare signing & build mode
+        id: config
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.build_mode }}
+          INPUT_TARGET: ${{ inputs.apk_target }}
+        run: |
+          MODE="${INPUT_MODE:-release}"
+          TARGET="${INPUT_TARGET:-arm64}"
+          FALLBACK="false"
+
+          if [ "$MODE" = "release" ]; then
+            if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEY_PROPERTIES" ]; then
+              printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > android/app/upload-keystore.jks
+              printf '%s\n' "$ANDROID_KEY_PROPERTIES" | tr -d '\r' > android/key.properties
+              echo "Signing release configured from GitHub Secrets."
+            else
+              if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                echo "::error::Secret ANDROID_KEYSTORE_BASE64 dan/atau ANDROID_KEY_PROPERTIES belum diisi di GitHub Repository Settings -> Secrets and variables -> Actions. Isi dulu secret-nya atau pilih build_mode=debug."
+                exit 1
+              else
+                echo "::warning::Secret keystore belum diisi. Otomatis fallback ke build debug agar APK tetap bisa diunduh."
+                MODE="debug"
+                FALLBACK="true"
+              fi
+            fi
+          fi
+
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "fallback=$FALLBACK" >> "$GITHUB_OUTPUT"
+
+      - name: Optimize Gradle for CI runner
+        shell: bash
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
+          sed -i 's/^org.gradle.parallel=.*/org.gradle.parallel=true/' android/gradle.properties
+          sed -i 's/^org.gradle.workers.max=.*/org.gradle.workers.max=4/' android/gradle.properties
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        shell: bash
+        env:
+          BUILD_MODE: ${{ steps.config.outputs.mode }}
+          APK_TARGET: ${{ steps.config.outputs.target }}
+          FALLBACK: ${{ steps.config.outputs.fallback }}
+        run: |
+          if [ "$BUILD_MODE" = "debug" ]; then
+            flutter build apk --debug
+          else
+            case "$APK_TARGET" in
+              arm64)
+                flutter build apk --release --target-platform android-arm64
+                ;;
+              universal)
+                flutter build apk --release
+                ;;
+              split)
+                flutter build apk --release --split-per-abi
+                ;;
+              *)
+                echo "::error::Unknown apk_target: $APK_TARGET"
+                exit 1
+                ;;
+            esac
+          fi
+
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          mkdir -p dist-apk
+
+          if [ "$BUILD_MODE" = "debug" ]; then
+            cp build/app/outputs/flutter-apk/app-debug.apk "dist-apk/ryukomik-v${VERSION}-debug.apk"
+          elif [ "$APK_TARGET" = "split" ]; then
+            for f in build/app/outputs/flutter-apk/app-*-release.apk; do
+              base=$(basename "$f" .apk)
+              abi="${base#app-}"
+              cp "$f" "dist-apk/ryukomik-v${VERSION}-${abi}.apk"
+            done
+          else
+            cp build/app/outputs/flutter-apk/app-release.apk "dist-apk/ryukomik-v${VERSION}-release-${APK_TARGET}.apk"
+          fi
+
+          {
+            echo "## Build Ryukomik APK Selesai"
+            echo "- **Versi:** \`${VERSION}\`"
+            echo "- **Mode:** \`${BUILD_MODE}\`"
+            echo "- **Target:** \`${APK_TARGET}\`"
+            if [ "$FALLBACK" = "true" ]; then
+              echo ""
+              echo "> [!NOTE]"
+              echo "> Build otomatis memakai mode **debug** karena secret \`ANDROID_KEYSTORE_BASE64\` dan \`ANDROID_KEY_PROPERTIES\` belum ditambahkan. Tambahkan kedua secret tersebut di **Settings → Secrets and variables → Actions** untuk mendapatkan **Release APK (signed)**."
+            fi
+            echo ""
+            echo "### File APK"
+            ls -lh dist-apk/*.apk | awk '{print "- `" $9 "` (" $5 ")"}'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryukomik-${{ steps.config.outputs.mode }}-${{ steps.config.outputs.target }}
+          path: dist-apk/*.apk
+          retention-days: 14

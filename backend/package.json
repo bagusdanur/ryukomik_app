@@ -1,0 +1,12 @@
+{
+  "name": "ryukomik-app-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env src/start.mjs",
+    "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "pg": "^8.16.3" }
+}
