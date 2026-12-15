@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
-import '../../core/services/demo_preview_data.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_loading.dart';
@@ -48,7 +47,6 @@ class _TerbaruPageState extends State<TerbaruPage> {
   final FocusNode searchFocusNode = FocusNode();
 
   bool loading = true;
-  bool usingPreview = false;
   bool loadingMore = false;
   bool searchLoading = false;
   String? errorMessage;
@@ -139,24 +137,13 @@ class _TerbaruPageState extends State<TerbaruPage> {
         mangaList = data;
         hasMore = data.isNotEmpty;
         loading = false;
-        usingPreview = false;
         errorMessage = null;
       });
       _precacheMangaImages(data.take(9));
     } catch (_) {
       if (!mounted || widget.source != source) return;
-      final preview = DemoPreviewData.terbaruList(
-        source: source,
-        tipe: filter.type.apiValue,
-        genre: filter.genre,
-        status: filter.status.apiValue,
-        orderby: filter.sort.apiValue,
-      );
       setState(() {
-        mangaList = preview;
-        hasMore = false;
-        usingPreview = true;
-        errorMessage = null;
+        errorMessage = 'Gagal memuat daftar komik.';
         loading = false;
       });
     }
@@ -246,11 +233,8 @@ class _TerbaruPageState extends State<TerbaruPage> {
       _precacheSearchImages(data.take(9));
     } catch (_) {
       if (!mounted || requestId != activeSearchRequestId) return;
-      final preview = DemoPreviewData.searchList(keyword, source: widget.source);
       setState(() {
-        searchResults = preview;
-        usingPreview = true;
-        searchErrorMessage = null;
+        searchErrorMessage = 'Pencarian gagal dimuat.';
         searchLoading = false;
       });
     }
@@ -421,66 +405,6 @@ class _TerbaruPageState extends State<TerbaruPage> {
                 child: SizedBox(height: AppSizes.paddingS),
               ),
 
-              if (usingPreview)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSizes.pagePadding,
-                      0,
-                      AppSizes.pagePadding,
-                      AppSizes.paddingM,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(AppSizes.radiusM),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.visibility_outlined,
-                            color: AppColors.primary,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'Mode Preview aktif · Server sedang gangguan',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: fetchData,
-                            child: const Text(
-                              'Coba Lagi',
-                              style: TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
               _buildContent(),
 
               if (searchLoading || loadingMore)
@@ -618,10 +542,7 @@ class _TerbaruPageState extends State<TerbaruPage> {
       if (!mounted) return;
 
       final urls = imageUrls
-          .where(
-            (url) =>
-                url.trim().isNotEmpty && !DemoPreviewData.isPreviewImage(url),
-          )
+          .where((url) => url.trim().isNotEmpty)
           .toSet()
           .toList(growable: false);
 

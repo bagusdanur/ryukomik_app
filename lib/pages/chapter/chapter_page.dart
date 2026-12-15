@@ -7,7 +7,6 @@ import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/comment_service.dart';
-import '../../core/services/demo_preview_data.dart';
 import '../../core/services/xp_service.dart';
 import '../../core/storage/history_storage.dart';
 import '../../core/storage/reading_progress_storage.dart';
@@ -412,9 +411,7 @@ class _ChapterPageState extends State<ChapterPage> {
 
   String _chapterImageUrl(String url) {
     final trimmed = url.trim();
-    if (trimmed.isEmpty ||
-        DemoPreviewData.isPreviewImage(trimmed) ||
-        widget.source != MangaSource.doujindesu) {
+    if (trimmed.isEmpty || widget.source != MangaSource.doujindesu) {
       return trimmed;
     }
 
@@ -551,10 +548,7 @@ class _ChapterPageState extends State<ChapterPage> {
     final end = (start + preloadCount).clamp(0, data.images.length);
     final urls = data.images
         .sublist(start, end)
-        .where(
-          (url) =>
-              url.trim().isNotEmpty && !DemoPreviewData.isPreviewImage(url),
-        )
+        .where((url) => url.trim().isNotEmpty)
         .map(_chapterImageUrl)
         .where(_precachedChapterImages.add)
         .toList(growable: false);

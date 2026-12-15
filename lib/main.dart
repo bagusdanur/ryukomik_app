@@ -58,22 +58,45 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   AppUpdateStatus? updateStatus;
   bool updateCheckStarted = false;
+  bool _checkingUpdate = false;
   late Future<void> bootstrap;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     bootstrap = widget.bootstrap;
     updateStatus = widget.initialUpdateStatus;
     updateCheckStarted = widget.initialUpdateStatus != null;
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        updateCheckStarted &&
+        widget.initialUpdateStatus == null) {
+      _runUpdateCheck();
+    }
+  }
+
   void _startUpdateCheck() {
     if (updateCheckStarted) return;
     updateCheckStarted = true;
+    _runUpdateCheck();
+  }
+
+  void _runUpdateCheck() {
+    if (_checkingUpdate) return;
+    _checkingUpdate = true;
 
     unawaited(
       (widget.checkForUpdate ?? const AppUpdateService().checkForUpdate)()
@@ -85,6 +108,9 @@ class _MyAppState extends State<MyApp> {
           })
           .catchError((Object error, StackTrace stack) {
             debugPrint('Update check failed: $error');
+          })
+          .whenComplete(() {
+            _checkingUpdate = false;
           }),
     );
   }

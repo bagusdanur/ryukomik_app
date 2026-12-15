@@ -10,7 +10,6 @@ import '../../core/constants/app_strings.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/constants/storage_boxes.dart';
 import '../../core/services/api_service.dart';
-import '../../core/services/demo_preview_data.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/storage/history_storage.dart';
 import '../../core/storage/reading_progress_storage.dart';
@@ -51,7 +50,6 @@ class _HomePageState extends State<HomePage> {
   List<MangaModel> populerManhua = [];
 
   bool loading = true;
-  bool usingPreview = false;
   String? errorMessage;
   int activeRequestId = 0;
 
@@ -93,7 +91,6 @@ class _HomePageState extends State<HomePage> {
         populerManhwa = data['populerManhwa']!;
         populerManhua = data['populerManhua']!;
         loading = false;
-        usingPreview = false;
         errorMessage = null;
       });
       _precacheHomeImages();
@@ -101,14 +98,8 @@ class _HomePageState extends State<HomePage> {
       if (!mounted || requestId != activeRequestId) {
         return;
       }
-      final preview = DemoPreviewData.homeData(source: source);
       setState(() {
-        terbaru = preview['terbaru']!;
-        populerManga = preview['populerManga']!;
-        populerManhwa = preview['populerManhwa']!;
-        populerManhua = preview['populerManhua']!;
-        usingPreview = true;
-        errorMessage = null;
+        errorMessage = AppStrings.loadComicsError;
         loading = false;
       });
     }
@@ -149,8 +140,6 @@ class _HomePageState extends State<HomePage> {
                             NotificationService.instance.unreadCountNotifier,
                         builder: (context, unreadCount, _) {
                           return AppNavbar(
-                            activeSource: widget.source,
-                            onOpenSourcePicker: widget.onOpenSourcePicker,
                             onSearch: _openTerbaru,
                             hasNotificationBadge: unreadCount > 0,
                             onNotifications: _openNotifications,
@@ -158,8 +147,6 @@ class _HomePageState extends State<HomePage> {
                           );
                         },
                       ),
-
-                      if (usingPreview) _PreviewNoticeBar(onRetry: fetchData),
 
                       SpotlightBanner(
                         items: terbaru,
@@ -299,9 +286,7 @@ class _HomePageState extends State<HomePage> {
         ...terbaru.take(3).map((item) => item.image),
         ...populerManga.take(1).map((item) => item.image),
         ...populerManhwa.take(1).map((item) => item.image),
-      }.where(
-        (url) => url.trim().isNotEmpty && !DemoPreviewData.isPreviewImage(url),
-      ).take(5);
+      }.where((url) => url.trim().isNotEmpty).take(5);
 
       Future<void>.delayed(const Duration(milliseconds: 450), () {
         if (!mounted) return;
@@ -315,67 +300,6 @@ class _HomePageState extends State<HomePage> {
         }
       });
     });
-  }
-}
-
-class _PreviewNoticeBar extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _PreviewNoticeBar({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSizes.pagePadding,
-        0,
-        AppSizes.pagePadding,
-        AppSizes.paddingM,
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: AppColors.primarySoft,
-          borderRadius: BorderRadius.circular(AppSizes.radiusM),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.visibility_outlined,
-              color: AppColors.primary,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'Mode Preview aktif · Server sedang gangguan',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onRetry,
-              child: const Text(
-                'Coba Lagi',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
