@@ -138,30 +138,75 @@ class ApiService {
   static Future<Map<String, List<MangaModel>>> fetchHome({
     MangaSource source = defaultSource,
   }) async {
-    final json = await _getJson(
-      ApiEndpoints.home(source),
-      cacheDuration: const Duration(minutes: 5),
-    );
+    try {
+      final json = await _getJson(
+        ApiEndpoints.home(source),
+        cacheDuration: const Duration(minutes: 5),
+      );
 
-    final data = json['data'];
+      final data = json is Map ? json['data'] : null;
+      if (data is Map) {
+        final terbaru = _parseMangaList(data['terbaru'], source);
+        final populerManga = _parseMangaList(data['populer_manga'], source);
+        final populerManhwa = _parseMangaList(data['populer_manhwa'], source);
+        final populerManhua = _parseMangaList(data['populer_manhua'], source);
+
+        if (terbaru.isNotEmpty ||
+            populerManga.isNotEmpty ||
+            populerManhwa.isNotEmpty ||
+            populerManhua.isNotEmpty) {
+          return {
+            'terbaru': terbaru,
+            'populerManga': populerManga,
+            'populerManhwa': populerManhwa,
+            'populerManhua': populerManhua,
+          };
+        }
+      }
+    } catch (_) {
+      // Some sources (such as kiryuu, josei, luvyaa, komikid) expose /pustaka
+      // rather than /home; fall through to pustaka feed below.
+    }
+
+    final pustaka = await fetchTerbaru(1, source: source);
+    if (pustaka.isEmpty) {
+      throw Exception('Empty home feed for ${source.path}');
+    }
+
+    bool matchesType(MangaModel item, List<String> keywords) {
+      final value = '${item.origin} ${item.genre}'.toLowerCase();
+      return keywords.any(value.contains);
+    }
+
+    final manga = pustaka
+        .where((item) => matchesType(item, const ['manga', 'japan', 'jepang']))
+        .toList();
+    final manhwa = pustaka
+        .where((item) => matchesType(item, const ['manhwa', 'korea']))
+        .toList();
+    final manhua = pustaka
+        .where((item) => matchesType(item, const ['manhua', 'china', 'cina']))
+        .toList();
 
     return {
-      'terbaru': (data['terbaru'] as List)
-          .map((e) => MangaModel.fromJson(e, source: source))
-          .toList(),
-
-      'populerManga': (data['populer_manga'] as List)
-          .map((e) => MangaModel.fromJson(e, source: source))
-          .toList(),
-
-      'populerManhwa': (data['populer_manhwa'] as List)
-          .map((e) => MangaModel.fromJson(e, source: source))
-          .toList(),
-
-      'populerManhua': (data['populer_manhua'] as List)
-          .map((e) => MangaModel.fromJson(e, source: source))
-          .toList(),
+      'terbaru': pustaka,
+      'populerManga': manga,
+      'populerManhwa': manhwa,
+      'populerManhua': manhua,
     };
+  }
+
+  static List<MangaModel> _parseMangaList(dynamic raw, MangaSource source) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (item) => MangaModel.fromJson(
+            Map<String, dynamic>.from(item),
+            source: source,
+          ),
+        )
+        .toList();
   }
 
   static Future<Map<String, List<Map<String, String>>>> fetchKomikuFilters() async {

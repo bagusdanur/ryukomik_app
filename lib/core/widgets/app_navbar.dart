@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_sizes.dart';
 import '../constants/app_strings.dart';
+import '../constants/manga_source.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 
@@ -17,6 +18,8 @@ class AppNavbar extends StatefulWidget {
   final VoidCallback? onNotifications;
   final bool hasNotificationBadge;
   final VoidCallback? onAccount;
+  final MangaSource? activeSource;
+  final VoidCallback? onOpenSourcePicker;
 
   const AppNavbar({
     super.key,
@@ -30,6 +33,8 @@ class AppNavbar extends StatefulWidget {
     this.onNotifications,
     this.hasNotificationBadge = false,
     this.onAccount,
+    this.activeSource,
+    this.onOpenSourcePicker,
   });
 
   @override
@@ -53,11 +58,19 @@ class _AppNavbarState extends State<AppNavbar> {
           if (widget.searchController == null) ...[
             const _NavbarBrand(),
             const Spacer(),
+            if (widget.activeSource != null &&
+                widget.onOpenSourcePicker != null) ...[
+              _NavbarSourcePill(
+                source: widget.activeSource!,
+                onTap: widget.onOpenSourcePicker!,
+              ),
+              const SizedBox(width: 8),
+            ],
             _NavbarIcon(icon: Icons.search_rounded, onTap: widget.onSearch),
             const SizedBox(width: 8),
           ] else ...[
             const _NavbarLogoMark(),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: _NavbarSearchField(
                 controller: widget.searchController!,
@@ -67,6 +80,14 @@ class _AppNavbarState extends State<AppNavbar> {
               ),
             ),
             const SizedBox(width: 8),
+            if (widget.activeSource != null &&
+                widget.onOpenSourcePicker != null) ...[
+              _NavbarSourcePill(
+                source: widget.activeSource!,
+                onTap: widget.onOpenSourcePicker!,
+              ),
+              const SizedBox(width: 8),
+            ],
           ],
           if (widget.onFilter != null) ...[
             _NavbarIcon(
@@ -251,6 +272,56 @@ class _NavbarSearchFieldState extends State<_NavbarSearchField> {
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavbarSourcePill extends StatelessWidget {
+  final MangaSource source;
+  final VoidCallback onTap;
+
+  const _NavbarSourcePill({required this.source, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: source.isAdult ? AppColors.primarySoft : AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppSizes.radiusM),
+          border: Border.all(
+            color: source.isAdult
+                ? AppColors.primary.withValues(alpha: 0.65)
+                : AppColors.border.withValues(alpha: 0.75),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.swap_horiz_rounded,
+              size: 16,
+              color: source.isAdult ? AppColors.primary : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              source.isAdult ? '18+ ${source.label}' : source.label,
+              style: TextStyle(
+                color: source.isAdult
+                    ? AppColors.primary
+                    : AppColors.textPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
         ),
       ),
     );

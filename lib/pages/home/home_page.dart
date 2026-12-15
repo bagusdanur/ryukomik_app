@@ -28,9 +28,17 @@ import 'widgets/spotlight_banner.dart';
 
 class HomePage extends StatefulWidget {
   final bool isActive;
+  final MangaSource source;
   final ValueChanged<int>? onSelectTab;
+  final VoidCallback? onOpenSourcePicker;
 
-  const HomePage({super.key, this.isActive = true, this.onSelectTab});
+  const HomePage({
+    super.key,
+    this.isActive = true,
+    this.source = MangaSource.defaultSource,
+    this.onSelectTab,
+    this.onOpenSourcePicker,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -54,9 +62,17 @@ class _HomePageState extends State<HomePage> {
     NotificationService.instance.refreshUnreadCount();
   }
 
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.source != oldWidget.source) {
+      fetchData();
+    }
+  }
+
   Future<void> fetchData() async {
     final requestId = ++activeRequestId;
-    const source = MangaSource.komiku;
+    final source = widget.source;
 
     if (!loading || errorMessage != null) {
       setState(() {
@@ -133,6 +149,8 @@ class _HomePageState extends State<HomePage> {
                             NotificationService.instance.unreadCountNotifier,
                         builder: (context, unreadCount, _) {
                           return AppNavbar(
+                            activeSource: widget.source,
+                            onOpenSourcePicker: widget.onOpenSourcePicker,
                             onSearch: _openTerbaru,
                             hasNotificationBadge: unreadCount > 0,
                             onNotifications: _openNotifications,

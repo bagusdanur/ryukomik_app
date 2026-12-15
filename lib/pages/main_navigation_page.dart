@@ -8,6 +8,7 @@ import '../core/services/presence_service.dart';
 import '../core/services/notification_service.dart';
 import '../core/storage/source_settings_storage.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/source_selector.dart';
 import 'home/home_page.dart';
 import 'library/library_page.dart';
 import 'profile/profile_page.dart';
@@ -102,13 +103,40 @@ class _MainNavigationPageState extends State<MainNavigationPage>
 
   Widget _buildPage(int index) {
     return switch (index) {
-      0 => HomePage(isActive: currentIndex == 0, onSelectTab: _selectTab),
-      1 => TerbaruPage(onSelectTab: _selectTab, source: activeSource),
+      0 => HomePage(
+        isActive: currentIndex == 0,
+        source: activeSource,
+        onSelectTab: _selectTab,
+        onOpenSourcePicker: _openSourcePicker,
+      ),
+      1 => TerbaruPage(
+        onSelectTab: _selectTab,
+        source: activeSource,
+        onOpenSourcePicker: _openSourcePicker,
+      ),
       2 => const RankingPage(),
       3 => const LibraryPage(),
-      4 => ProfilePage(source: activeSource, onSourceChanged: _changeSource),
-      _ => HomePage(isActive: currentIndex == 0, onSelectTab: _selectTab),
+      4 => ProfilePage(
+        source: activeSource,
+        onSourceChanged: _changeSource,
+        onOpenSourcePicker: _openSourcePicker,
+      ),
+      _ => HomePage(
+        isActive: currentIndex == 0,
+        source: activeSource,
+        onSelectTab: _selectTab,
+        onOpenSourcePicker: _openSourcePicker,
+      ),
     };
+  }
+
+  void _openSourcePicker() {
+    showSourcePickerSheet(
+      context,
+      currentSource: activeSource,
+      onSelected: _changeSource,
+      onRequireLogin: () => _selectTab(4),
+    );
   }
 
   void _changeSource(MangaSource source) {
@@ -122,10 +150,14 @@ class _MainNavigationPageState extends State<MainNavigationPage>
 
   Future<void> _loadSourceSetting() async {
     final source = await SourceSettingsStorage.getSource();
-    if (!mounted || source == activeSource) return;
+    final hideAdult = await SourceSettingsStorage.getHideAdult();
+    final resolved = hideAdult && source.isAdult
+        ? MangaSource.defaultSource
+        : source;
+    if (!mounted || resolved == activeSource) return;
 
     setState(() {
-      activeSource = source;
+      activeSource = resolved;
     });
   }
 }
@@ -169,83 +201,64 @@ class _RyukomikBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.background,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppSizes.radiusXL - 2),
-              border: Border.all(color: AppColors.borderStrong),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.readerBlack.withValues(alpha: 0.55),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Row(
-              children: List.generate(_items.length, (index) {
-                final item = _items[index];
-                final active = index == currentIndex;
+        child: SizedBox(
+          height: 58,
+          child: Row(
+            children: List.generate(_items.length, (index) {
+              final item = _items[index];
+              final active = index == currentIndex;
 
-                return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onSelect(index),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? AppColors.primarySoft
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppSizes.radiusL),
-                        border: Border.all(
-                          color: active
-                              ? AppColors.primary.withValues(alpha: 0.45)
-                              : Colors.transparent,
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(index),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: active ? 20 : 0,
+                        height: 2,
+                        margin: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusPill,
+                          ),
                         ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            active ? item.activeIcon : item.icon,
-                            size: active ? 22 : 21,
-                            color: active
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: active
-                                  ? AppColors.textPrimary
-                                  : AppColors.textMuted,
-                              fontSize: 10.5,
-                              fontWeight: active
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      Icon(
+                        active ? item.activeIcon : item.icon,
+                        size: 22,
+                        color: active ? AppColors.primary : AppColors.textMuted,
                       ),
-                    ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: active
+                              ? AppColors.textPrimary
+                              : AppColors.textMuted,
+                          fontSize: 10.5,
+                          fontWeight: active
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              }),
-            ),
+                ),
+              );
+            }),
           ),
         ),
       ),

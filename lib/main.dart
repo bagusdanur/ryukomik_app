@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/app_loading.dart';
 import 'core/widgets/app_error_state.dart';
 import 'models/app_update_config_model.dart';
+import 'pages/auth/onboarding_login_page.dart';
 import 'pages/main_navigation_page.dart';
 import 'pages/update/force_update_page.dart';
 
@@ -121,13 +122,36 @@ class _MyAppState extends State<MyApp> {
               return ForceUpdatePage(status: status!);
             }
 
-            return const MainNavigationPage();
+            return const _AuthGate();
           }
           return const Scaffold(
             body: AppLoading(message: 'Menyiapkan aplikasi...'),
           );
         },
       ),
+    );
+  }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Supabase.instance.client.auth;
+
+    return StreamBuilder<AuthState>(
+      stream: auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        final session = snapshot.data?.session ?? auth.currentSession;
+        final user = session?.user ?? auth.currentUser;
+
+        if (user == null) {
+          return const OnboardingLoginPage();
+        }
+
+        return const MainNavigationPage();
+      },
     );
   }
 }

@@ -13,7 +13,9 @@ import '../../core/services/xp_service.dart';
 import '../../core/storage/api_cache_storage.dart';
 import '../../core/storage/backup_settings_storage.dart';
 import '../../core/storage/reader_settings_storage.dart';
+import '../../core/storage/source_settings_storage.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/source_selector.dart';
 import '../../models/profile_model.dart';
 import '../../models/user_stats_model.dart';
 import '../admin/admin_page.dart';
@@ -39,11 +41,13 @@ final _termsOfServiceUrl = Uri.parse(
 class ProfilePage extends StatefulWidget {
   final MangaSource source;
   final ValueChanged<MangaSource>? onSourceChanged;
+  final VoidCallback? onOpenSourcePicker;
 
   const ProfilePage({
     super.key,
     this.source = MangaSource.defaultSource,
     this.onSourceChanged,
+    this.onOpenSourcePicker,
   });
 
   @override
@@ -62,6 +66,7 @@ class _ProfilePageState extends State<ProfilePage> {
   bool autoBackup = true;
   bool continuousMode = true;
   bool highQuality = true;
+  bool hideAdult = false;
   double autoScrollSpeed = 1.0;
   int cacheBytes = 0;
   bool authLoading = false;
@@ -146,12 +151,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettingsStorage.getSettings();
+    final savedHideAdult = await SourceSettingsStorage.getHideAdult();
     if (!mounted) return;
 
     setState(() {
       continuousMode = settings.continuousMode;
       highQuality = settings.highQuality;
       autoScrollSpeed = settings.autoScrollSpeed;
+      hideAdult = savedHideAdult;
     });
   }
 
@@ -266,11 +273,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: _showAutoScrollSheet,
                 ),
                 ProfileSettingsRow(
-                  icon: Icons.travel_explore_rounded,
+                  icon: Icons.swap_horiz_rounded,
                   title: 'Source',
-                  value: widget.source.label,
-                  vip: !premiumActive,
+                  value: widget.source.displayName,
                   onTap: _showSourceSheet,
+                ),
+                ProfileSwitchRow(
+                  icon: Icons.visibility_off_outlined,
+                  title: 'Sembunyikan 18+',
+                  subtitle: 'Sembunyikan source dewasa dari pemilih source',
+                  value: hideAdult,
+                  onChanged: _setHideAdult,
                 ),
                 ProfileSettingsRow(
                   icon: Icons.chrome_reader_mode_outlined,
@@ -1015,116 +1028,31 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> _setHideAdult(bool value) async {
+    setState(() {
+      hideAdult = value;
+    });
+    await SourceSettingsStorage.setHideAdult(value);
+    if (value && widget.source.isAdult) {
+      widget.onSourceChanged?.call(MangaSource.defaultSource);
+      if (mounted) {
+        _showMessage('Source dialihkan ke ${MangaSource.defaultSource.displayName}.');
+      }
+    }
+  }
+
   void _showSourceSheet() {
-    if (authService.currentUser == null) {
-      _showMessage('Login dulu untuk ganti source.');
+    if (widget.onOpenSourcePicker != null) {
+      widget.onOpenSourcePicker!();
       return;
     }
 
-    if (!_hasPremiumAccess('Source')) return;
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppSizes.paddingXL,
-            AppSizes.paddingL,
-            AppSizes.paddingXL,
-            AppSizes.paddingXL,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppSizes.radiusXL),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 52,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.textMuted,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSizes.paddingXL),
-              const Text(
-                'Pilih Source',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: AppSizes.paddingM),
-              for (final source in MangaSource.values)
-                InkWell(
-                  onTap: () {
-                    Navigator.pop(context);
-                    widget.onSourceChanged?.call(source);
-                    _showMessage('Source aktif: ${source.label}.');
-                  },
-                  borderRadius: BorderRadius.circular(AppSizes.radiusM),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSizes.paddingXS,
-                      vertical: AppSizes.paddingM,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          source == widget.source
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: source == widget.source
-                              ? AppColors.primary
-                              : AppColors.textMuted,
-                        ),
-                        const SizedBox(width: AppSizes.paddingM),
-                        Expanded(
-                          child: Text(
-                            source.label,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        if (source == MangaSource.sekte ||
-                            source == MangaSource.doujindesu)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: const Text(
-                              '18+',
-                              style: TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
+    showSourcePickerSheet(
+      context,
+      currentSource: widget.source,
+      onSelected: (source) {
+        widget.onSourceChanged?.call(source);
+        _showMessage('Source aktif: ${source.displayName}.');
       },
     );
   }

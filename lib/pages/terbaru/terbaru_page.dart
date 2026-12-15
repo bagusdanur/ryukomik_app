@@ -23,11 +23,13 @@ import 'widgets/search_grid.dart';
 class TerbaruPage extends StatefulWidget {
   final ValueChanged<int>? onSelectTab;
   final MangaSource source;
+  final VoidCallback? onOpenSourcePicker;
 
   const TerbaruPage({
     super.key,
     this.onSelectTab,
     this.source = MangaSource.defaultSource,
+    this.onOpenSourcePicker,
   });
 
   @override
@@ -394,6 +396,8 @@ class _TerbaruPageState extends State<TerbaruPage> {
             slivers: [
               SliverToBoxAdapter(
                 child: AppNavbar(
+                  activeSource: widget.source,
+                  onOpenSourcePicker: widget.onOpenSourcePicker,
                   searchController: searchController,
                   searchFocusNode: searchFocusNode,
                   onSearchChanged: _onSearchChanged,
