@@ -30,6 +30,8 @@ class _AdminPageState extends State<AdminPage> {
   final ProfileService profileService = const ProfileService();
   final TextEditingController searchController = TextEditingController();
   Timer? searchDebounce;
+  Timer? liveStatsTimer;
+  DateTime? lastStatsUpdatedAt;
 
   ProfileModel? currentProfile;
   AdminStatsModel stats = AdminStatsModel.empty();
@@ -55,8 +57,17 @@ class _AdminPageState extends State<AdminPage> {
   @override
   void dispose() {
     searchDebounce?.cancel();
+    liveStatsTimer?.cancel();
     searchController.dispose();
     super.dispose();
+  }
+
+  void _startLiveStatsPolling() {
+    liveStatsTimer?.cancel();
+    liveStatsTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted || !isAdmin) return;
+      _refreshStatsOnly();
+    });
   }
 
   Future<void> _loadCurrentProfile() async {
@@ -69,6 +80,7 @@ class _AdminPageState extends State<AdminPage> {
       });
       if (profile?.role == 'admin') {
         _refreshDashboard();
+        _startLiveStatsPolling();
       }
     } catch (_) {
       if (!mounted) return;
@@ -98,6 +110,7 @@ class _AdminPageState extends State<AdminPage> {
         stats = results[0] as AdminStatsModel;
         users = results[1] as List<AdminUserModel>;
         bugReports = results[2] as List<BugReportModel>;
+        lastStatsUpdatedAt = DateTime.now();
       });
     } on PostgrestException catch (error) {
       if (!mounted) return;
@@ -301,6 +314,7 @@ class _AdminPageState extends State<AdminPage> {
       if (!mounted) return;
       setState(() {
         stats = data;
+        lastStatsUpdatedAt = DateTime.now();
       });
     } catch (_) {
       // Stats refresh is secondary after a successful user action.
@@ -349,6 +363,7 @@ class _AdminPageState extends State<AdminPage> {
                     _AdminHeader(
                       profile: currentProfile,
                       loading: loadingData,
+                      lastUpdatedAt: lastStatsUpdatedAt,
                       onBack: () => Navigator.pop(context),
                       onRefresh: _refreshDashboard,
                     ),
@@ -384,15 +399,20 @@ class _AdminPageState extends State<AdminPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _LiveOnlineHeroCard(
+            stats: stats,
+            lastUpdatedAt: lastStatsUpdatedAt,
+          ),
+          const SizedBox(height: AppSizes.paddingM),
           _StatsGrid(stats: stats),
           const SizedBox(height: AppSizes.paddingL),
           const AppManagementPanel(),
           const SizedBox(height: AppSizes.paddingXL),
-          _SectionHeader(title: 'Bug Reports', value: '${bugStats.total}'),
+          _SectionHeader(title: 'Laporan Bug', value: '${bugStats.total}'),
           const SizedBox(height: AppSizes.paddingM),
           _BugStatsGrid(stats: bugStats),
           const SizedBox(height: AppSizes.paddingXL),
-          _SectionHeader(title: 'Recent Users', value: '${users.length}'),
+          _SectionHeader(title: 'User Terbaru', value: '${users.length}'),
           const SizedBox(height: AppSizes.paddingM),
           _UsersList(
             users: users.take(8).toList(),
@@ -489,12 +509,14 @@ class _AdminPageState extends State<AdminPage> {
 class _AdminHeader extends StatelessWidget {
   final ProfileModel? profile;
   final bool loading;
+  final DateTime? lastUpdatedAt;
   final VoidCallback onBack;
   final VoidCallback onRefresh;
 
   const _AdminHeader({
     required this.profile,
     required this.loading,
+    required this.lastUpdatedAt,
     required this.onBack,
     required this.onRefresh,
   });
@@ -502,110 +524,88 @@ class _AdminHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = _adminName(profile);
+    final updatedText = lastUpdatedAt == null
+        ? 'Memuat data live...'
+        : 'Sync ${_formatClock(lastUpdatedAt!)} · Auto 20d';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            const Icon(Icons.bolt_rounded, color: Color(0xFFFF9F2D), size: 24),
-            const SizedBox(width: AppSizes.paddingS),
-            const Text(
-              'Ryukomik',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(width: AppSizes.paddingS),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: const Text(
-                'ADMIN',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const Spacer(),
-            _HeaderIconButton(
-              tooltip: 'Kembali',
-              icon: Icons.logout_rounded,
-              onPressed: onBack,
-            ),
-            const SizedBox(width: AppSizes.paddingS),
-            _HeaderIconButton(
-              tooltip: 'Refresh',
-              icon: Icons.refresh_rounded,
-              onPressed: loading ? null : onRefresh,
-              loading: loading,
-            ),
-          ],
+        _HeaderIconButton(
+          tooltip: 'Kembali',
+          icon: Icons.arrow_back_rounded,
+          onPressed: onBack,
         ),
-        const SizedBox(height: AppSizes.paddingL),
-        Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: AppColors.readerBlack,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'assets/icons/icon.jpeg',
-                  width: 28,
-                  height: 28,
-                  errorBuilder: (_, _, _) => const Text(
-                    'R',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSizes.paddingM),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    'Halo, $name',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                  const Text(
+                    'Admin Panel',
+                    style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 16,
+                      fontSize: 18,
                       fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Selamat datang kembali',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: const Text(
+                      'ADMIN',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                '$name · $updatedText',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _HeaderIconButton(
+          tooltip: 'Refresh',
+          icon: Icons.refresh_rounded,
+          onPressed: loading ? null : onRefresh,
+          loading: loading,
         ),
       ],
     );
+  }
+
+  String _formatClock(DateTime time) {
+    final h = time.hour.toString().padLeft(2, '0');
+    final m = time.minute.toString().padLeft(2, '0');
+    final s = time.second.toString().padLeft(2, '0');
+    return '$h:$m:$s';
   }
 }
 
@@ -715,52 +715,55 @@ class _AdminTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSizes.paddingS,
-        AppSizes.paddingS,
-        AppSizes.paddingS,
-        bottomPadding + AppSizes.paddingS,
-      ),
+    return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.background,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        children: [
-          _TabButton(
-            label: 'Dashboard',
-            icon: Icons.dashboard_outlined,
-            selected: activeTab == _AdminTab.overview,
-            onTap: () => onChanged(_AdminTab.overview),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 58,
+          child: Row(
+            children: [
+              _TabButton(
+                label: 'Ringkasan',
+                icon: Icons.dashboard_outlined,
+                activeIcon: Icons.dashboard_rounded,
+                selected: activeTab == _AdminTab.overview,
+                onTap: () => onChanged(_AdminTab.overview),
+              ),
+              _TabButton(
+                label: 'User',
+                icon: Icons.people_alt_outlined,
+                activeIcon: Icons.people_alt_rounded,
+                selected: activeTab == _AdminTab.users,
+                onTap: () => onChanged(_AdminTab.users),
+              ),
+              _TabButton(
+                label: 'Bug',
+                icon: Icons.bug_report_outlined,
+                activeIcon: Icons.bug_report_rounded,
+                selected: activeTab == _AdminTab.bugReports,
+                onTap: () => onChanged(_AdminTab.bugReports),
+              ),
+              _TabButton(
+                label: 'Premium',
+                icon: Icons.workspace_premium_outlined,
+                activeIcon: Icons.workspace_premium_rounded,
+                selected: activeTab == _AdminTab.premium,
+                onTap: () => onChanged(_AdminTab.premium),
+              ),
+              _TabButton(
+                label: 'Admin',
+                icon: Icons.admin_panel_settings_outlined,
+                activeIcon: Icons.admin_panel_settings_rounded,
+                selected: activeTab == _AdminTab.admins,
+                onTap: () => onChanged(_AdminTab.admins),
+              ),
+            ],
           ),
-          _TabButton(
-            label: 'User',
-            icon: Icons.people_alt_outlined,
-            selected: activeTab == _AdminTab.users,
-            onTap: () => onChanged(_AdminTab.users),
-          ),
-          _TabButton(
-            label: 'Bug',
-            icon: Icons.bug_report_outlined,
-            selected: activeTab == _AdminTab.bugReports,
-            onTap: () => onChanged(_AdminTab.bugReports),
-          ),
-          _TabButton(
-            label: 'Premium',
-            icon: Icons.workspace_premium_outlined,
-            selected: activeTab == _AdminTab.premium,
-            onTap: () => onChanged(_AdminTab.premium),
-          ),
-          _TabButton(
-            label: 'Admin',
-            icon: Icons.admin_panel_settings_outlined,
-            selected: activeTab == _AdminTab.admins,
-            onTap: () => onChanged(_AdminTab.admins),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -769,12 +772,14 @@ class _AdminTabs extends StatelessWidget {
 class _TabButton extends StatelessWidget {
   final String label;
   final IconData icon;
+  final IconData activeIcon;
   final bool selected;
   final VoidCallback onTap;
 
   const _TabButton({
     required this.label,
     required this.icon,
+    required this.activeIcon,
     required this.selected,
     required this.onTap,
   });
@@ -782,34 +787,270 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSizes.radiusM),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: selected ? AppColors.primary : AppColors.textMuted,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: selected ? 20 : 0,
+              height: 2,
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppSizes.radiusPill),
               ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            ),
+            Icon(
+              selected ? activeIcon : icon,
+              size: 21,
+              color: selected ? AppColors.primary : AppColors.textMuted,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? AppColors.textPrimary : AppColors.textMuted,
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveOnlineHeroCard extends StatelessWidget {
+  final AdminStatsModel stats;
+  final DateTime? lastUpdatedAt;
+
+  const _LiveOnlineHeroCard({
+    required this.stats,
+    required this.lastUpdatedAt,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = stats.totalUsers;
+    final premiumRatio = total > 0
+        ? (stats.premiumUsers / total).clamp(0.0, 1.0)
+        : 0.0;
+    final premiumPercent = (premiumRatio * 100).toStringAsFixed(0);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.success.withValues(alpha: 0.14),
+            AppColors.surface,
+            AppColors.surface,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppSizes.radiusL + 2),
+        border: Border.all(
+          color: AppColors.success.withValues(alpha: 0.38),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  border: Border.all(
+                    color: AppColors.success.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'LIVE ONLINE APK',
+                      style: TextStyle(
+                        color: AppColors.success,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              const Text(
+                'Aktif < 90 detik',
                 style: TextStyle(
-                  color: selected ? AppColors.primary : AppColors.textMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _formatCount(stats.onlineUsers),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 40,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 5),
+                child: Text(
+                  'pengguna sedang membuka APK',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.background.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(AppSizes.radiusM),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _MiniMetric(
+                    label: 'Total User',
+                    value: _formatCount(stats.totalUsers),
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Container(width: 1, height: 26, color: AppColors.border),
+                Expanded(
+                  child: _MiniMetric(
+                    label: 'Aktif 7 Hari',
+                    value: _formatCount(stats.activeRecentUsers),
+                    color: AppColors.success,
+                  ),
+                ),
+                Container(width: 1, height: 26, color: AppColors.border),
+                Expanded(
+                  child: _MiniMetric(
+                    label: 'User Gratis',
+                    value: _formatCount(stats.freeUsers),
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Rasio User Premium',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '${_formatCount(stats.premiumUsers)} / ${_formatCount(total)} ($premiumPercent%)',
+                style: const TextStyle(
+                  color: AppColors.gold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+            child: LinearProgressIndicator(
+              value: premiumRatio,
+              minHeight: 5,
+              backgroundColor: AppColors.surfaceElevated,
+              valueColor: const AlwaysStoppedAnimation(AppColors.gold),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _MiniMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: color,
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -823,53 +1064,39 @@ class _StatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
-      crossAxisSpacing: AppSizes.paddingM,
-      mainAxisSpacing: AppSizes.paddingM,
-      childAspectRatio: 1.22,
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 10,
+      childAspectRatio: 1.55,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: [
         _StatCard(
-          icon: Icons.people_alt_outlined,
-          title: 'Total Users',
-          value: _formatCount(stats.totalUsers),
-          badge: 'Total',
-          color: const Color(0xFF8B5CF6),
-        ),
-        _StatCard(
           icon: Icons.workspace_premium_rounded,
           title: 'User Premium',
           value: _formatCount(stats.premiumUsers),
-          badge: 'Premium',
-          color: const Color(0xFFFFB020),
-        ),
-        _StatCard(
-          icon: Icons.online_prediction_rounded,
-          title: 'Online Sekarang',
-          value: _formatCount(stats.onlineUsers),
-          badge: 'Live',
-          color: const Color(0xFF00D6A3),
+          badge: 'Aktif',
+          color: AppColors.gold,
         ),
         _StatCard(
           icon: Icons.all_inclusive_rounded,
           title: 'Premium Lifetime',
           value: _formatCount(stats.lifetimePremiumUsers),
-          badge: 'Total',
-          color: const Color(0xFF36C5F0),
+          badge: 'Permanen',
+          color: AppColors.secondary,
         ),
         _StatCard(
           icon: Icons.timer_outlined,
           title: 'Habis 7 Hari',
           value: _formatCount(stats.expiringSoonUsers),
-          badge: 'Soon',
+          badge: 'Segera',
           color: AppColors.primary,
         ),
         _StatCard(
           icon: Icons.admin_panel_settings_outlined,
           title: 'Admin Aktif',
           value: _formatCount(stats.adminUsers),
-          badge: 'Admin',
-          color: const Color(0xFF14B8A6),
+          badge: 'Tim',
+          color: AppColors.success,
         ),
       ],
     );
@@ -883,27 +1110,48 @@ class _BugStatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: AppSizes.paddingM,
-      mainAxisSpacing: AppSizes.paddingM,
-      childAspectRatio: 1.75,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        _BugStatCard(label: 'Open', value: stats.open, color: Colors.green),
-        _BugStatCard(
-          label: 'In progress',
-          value: stats.inProgress,
-          color: Colors.orange,
-        ),
-        _BugStatCard(
-          label: 'Resolved',
-          value: stats.resolved,
-          color: Colors.blue,
-        ),
-        _BugStatCard(label: 'Closed', value: stats.closed, color: Colors.grey),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.radiusL),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _BugStatCard(
+              label: 'Open',
+              value: stats.open,
+              color: AppColors.primary,
+            ),
+          ),
+          Container(width: 1, height: 32, color: AppColors.border),
+          Expanded(
+            child: _BugStatCard(
+              label: 'Proses',
+              value: stats.inProgress,
+              color: AppColors.gold,
+            ),
+          ),
+          Container(width: 1, height: 32, color: AppColors.border),
+          Expanded(
+            child: _BugStatCard(
+              label: 'Selesai',
+              value: stats.resolved,
+              color: AppColors.success,
+            ),
+          ),
+          Container(width: 1, height: 32, color: AppColors.border),
+          Expanded(
+            child: _BugStatCard(
+              label: 'Tutup',
+              value: stats.closed,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -921,35 +1169,38 @@ class _BugStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSizes.paddingL),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppSizes.radiusXL),
-        border: Border.all(color: color.withValues(alpha: 0.75)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: color.withValues(alpha: 0.9),
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          _formatCount(value),
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
           ),
-          Text(
-            _formatCount(value),
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -972,10 +1223,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusXL),
+        borderRadius: BorderRadius.circular(AppSizes.radiusL),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -985,33 +1236,32 @@ class _StatCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppSizes.radiusM),
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusS + 2),
                 ),
-                child: Icon(icon, color: color, size: 19),
+                child: Icon(icon, color: color, size: 17),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
                 ),
                 child: Text(
                   badge,
                   style: TextStyle(
                     color: color,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSizes.paddingS),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1021,7 +1271,7 @@ class _StatCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 22,
+                  fontSize: 21,
                   height: 1.05,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1034,8 +1284,8 @@ class _StatCard extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11,
-                  height: 1.05,
-                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -1056,22 +1306,39 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        Container(
+          width: 3.5,
+          height: 16,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+          ),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
             style: const TextStyle(
-              color: AppColors.secondary,
+              color: AppColors.textPrimary,
               fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
