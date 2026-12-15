@@ -33,8 +33,11 @@ class AppTheme {
     navigationBarTheme: AppComponentTheme.navigationBarTheme,
     inputDecorationTheme: AppComponentTheme.inputDecorationTheme,
     elevatedButtonTheme: AppComponentTheme.elevatedButtonTheme,
+    filledButtonTheme: AppComponentTheme.filledButtonTheme,
     iconButtonTheme: AppComponentTheme.iconButtonTheme,
     chipTheme: AppComponentTheme.chipTheme,
     dividerTheme: AppComponentTheme.dividerTheme,
+    bottomSheetTheme: AppComponentTheme.bottomSheetTheme,
+    snackBarTheme: AppComponentTheme.snackBarTheme,
   );
 }

@@ -26,54 +26,54 @@ class ProfileSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSizes.paddingXS,
-        vertical: AppSizes.paddingS + 4,
+        horizontal: AppSizes.paddingM + 2,
+        vertical: AppSizes.paddingM,
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.textPrimary, size: 24),
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppSizes.radiusS + 2),
+            ),
+            child: Icon(icon, color: AppColors.textPrimary, size: 19),
+          ),
           const SizedBox(width: AppSizes.paddingM),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.visible,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    if (locked) ...[
-                      const SizedBox(width: AppSizes.paddingS),
-                      const PremiumBadge(),
-                    ],
-                  ],
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.visible,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: AppSizes.paddingS),
           if (locked)
             InkWell(
               onTap: onChanged == null ? null : () => onChanged!(true),
-              borderRadius: BorderRadius.circular(999),
-              child: const PremiumPill(),
+              borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+              child: const PremiumBadge(),
             )
           else
             Switch(

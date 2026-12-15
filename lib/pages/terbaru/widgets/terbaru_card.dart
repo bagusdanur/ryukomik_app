@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_cached_image.dart';
 import '../../../core/widgets/manga_origin_badge.dart';
@@ -27,84 +28,112 @@ class TerbaruCard extends StatelessWidget {
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
             AspectRatio(
               aspectRatio: 0.68,
-
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: AppCachedImage(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSizes.comicCardRadius),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppCachedImage(
                       imageUrl: manga.image,
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
-                      borderRadius: BorderRadius.circular(12),
                       memCacheWidth: 360,
                       httpHeaders: const {},
                     ),
-                  ),
-
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: MangaOriginBadge(
-                      origin: manga.origin,
-                      genre: manga.genre,
-                      showBackground: false,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.55, 1.0],
+                          colors: [
+                            Colors.transparent,
+                            AppColors.readerBlack.withValues(alpha: 0.84),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      top: 7,
+                      left: 7,
+                      child: MangaOriginBadge(
+                        origin: manga.origin,
+                        genre: manga.genre,
+                      ),
+                    ),
+                    if (manga.chapter.isNotEmpty)
+                      Positioned(
+                        left: 7,
+                        right: 7,
+                        bottom: 7,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.readerBlack.withValues(
+                                alpha: 0.72,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.45,
+                                ),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              manga.chapter,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-
             const SizedBox(height: 8),
-
             SizedBox(
-              height: 32,
+              height: 34,
               child: Text(
                 manga.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  height: 1.2,
+                  height: 1.25,
                 ),
               ),
             ),
-
-            const SizedBox(height: 4),
-
-            Text(
-              manga.chapter,
-
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: 3),
-
-            SizedBox(
-              height: 12,
-              child: Text(
+            if (manga.waktu.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
                 manga.waktu,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textMuted,
-                  fontSize: 10,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

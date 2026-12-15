@@ -22,17 +22,16 @@ class FilterChipBar extends StatelessWidget {
       height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL - 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
         children: [
-          // Filter button (opens sheet)
           GestureDetector(
             onTap: onOpenFilterSheet,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
-                color: filter.isActive ? AppColors.primary : AppColors.surface,
-                borderRadius: BorderRadius.circular(AppSizes.radiusM),
+                color: filter.isActive ? AppColors.primary : AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(AppSizes.radiusPill),
                 border: Border.all(
                   color: filter.isActive ? AppColors.primary : AppColors.border,
                 ),
@@ -42,18 +41,22 @@ class FilterChipBar extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.tune_rounded,
-                    size: 16,
-                    color: filter.isActive ? Colors.black : AppColors.textPrimary,
+                    size: 15,
+                    color: filter.isActive
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    filter.activeCount > 0 ? '${filter.activeCount}' : 'Filter',
+                    filter.activeCount > 0
+                        ? 'Filter (${filter.activeCount})'
+                        : 'Filter',
                     style: TextStyle(
                       color: filter.isActive
-                          ? Colors.black
-                          : AppColors.textPrimary,
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
@@ -61,14 +64,13 @@ class FilterChipBar extends StatelessWidget {
             ),
           ),
 
-          // Fast Type Chips
           ...ComicTypeFilter.values.map((type) {
             final isSelected = filter.type == type;
             final label = switch (type) {
               ComicTypeFilter.all => 'Semua',
-              ComicTypeFilter.manga => '🇯🇵 Manga',
-              ComicTypeFilter.manhwa => '🇰🇷 Manhwa',
-              ComicTypeFilter.manhua => '🇨🇳 Manhua',
+              ComicTypeFilter.manga => 'Manga',
+              ComicTypeFilter.manhwa => 'Manhwa',
+              ComicTypeFilter.manhua => 'Manhua',
             };
 
             return Padding(
@@ -76,95 +78,82 @@ class FilterChipBar extends StatelessWidget {
               child: ChoiceChip(
                 label: Text(label),
                 selected: isSelected,
+                showCheckmark: false,
                 selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
+                backgroundColor: AppColors.surfaceAlt,
                 visualDensity: VisualDensity.compact,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                ),
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.black : AppColors.textPrimary,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   fontSize: 12,
                 ),
                 side: BorderSide(
                   color: isSelected ? AppColors.primary : AppColors.border,
                 ),
                 onSelected: (selected) {
-                  onFilterChanged(
-                    filter.copyWith(type: type),
-                  );
+                  onFilterChanged(filter.copyWith(type: type));
                 },
               ),
             );
           }),
 
-          // Active Genre Chip (if selected)
           if (filter.genre != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Chip(
-                label: Text(filter.genre!),
-                backgroundColor: AppColors.primarySoft,
-                deleteIconColor: AppColors.primary,
-                visualDensity: VisualDensity.compact,
-                labelStyle: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-                side: const BorderSide(color: AppColors.primary),
-                onDeleted: () {
-                  onFilterChanged(
-                    filter.copyWith(genre: () => null),
-                  );
-                },
-              ),
+            _ActiveFilterPill(
+              label: filter.genre!,
+              onRemove: () => onFilterChanged(filter.copyWith(genre: () => null)),
             ),
 
-          // Active Sort Chip (if not default)
           if (filter.sort != ComicSortFilter.latest)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Chip(
-                label: Text(filter.sort.label),
-                backgroundColor: AppColors.primarySoft,
-                deleteIconColor: AppColors.primary,
-                visualDensity: VisualDensity.compact,
-                labelStyle: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-                side: const BorderSide(color: AppColors.primary),
-                onDeleted: () {
-                  onFilterChanged(
-                    filter.copyWith(sort: ComicSortFilter.latest),
-                  );
-                },
+            _ActiveFilterPill(
+              label: filter.sort.label,
+              onRemove: () => onFilterChanged(
+                filter.copyWith(sort: ComicSortFilter.latest),
               ),
             ),
 
-          // Active Status Chip (if not default)
           if (filter.status != ComicStatusFilter.all)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Chip(
-                label: Text(filter.status.label),
-                backgroundColor: AppColors.primarySoft,
-                deleteIconColor: AppColors.primary,
-                visualDensity: VisualDensity.compact,
-                labelStyle: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-                side: const BorderSide(color: AppColors.primary),
-                onDeleted: () {
-                  onFilterChanged(
-                    filter.copyWith(status: ComicStatusFilter.all),
-                  );
-                },
+            _ActiveFilterPill(
+              label: filter.status.label,
+              onRemove: () => onFilterChanged(
+                filter.copyWith(status: ComicStatusFilter.all),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _ActiveFilterPill extends StatelessWidget {
+  final String label;
+  final VoidCallback onRemove;
+
+  const _ActiveFilterPill({required this.label, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Chip(
+        label: Text(label),
+        backgroundColor: AppColors.primarySoft,
+        deleteIconColor: AppColors.primary,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+        ),
+        labelStyle: const TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.65)),
+        onDeleted: onRemove,
       ),
     );
   }

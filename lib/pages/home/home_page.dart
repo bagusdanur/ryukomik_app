@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../../core/constants/app_sizes.dart';
 import '../../core/constants/app_strings.dart';
@@ -14,7 +15,6 @@ import '../../core/storage/history_storage.dart';
 import '../../core/storage/reading_progress_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/app_loading.dart';
 import '../../core/widgets/app_navbar.dart';
 import '../../models/manga_model.dart';
 import '../../models/reading_history_model.dart';
@@ -93,24 +93,24 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: loading
-          ? const AppLoading()
-          : errorMessage != null
-          ? AppEmptyState(
-              title: errorMessage!,
-              icon: Icons.cloud_off_outlined,
-              onRetry: fetchData,
-            )
-          : terbaru.isEmpty &&
-                populerManga.isEmpty &&
-                populerManhwa.isEmpty &&
-                populerManhua.isEmpty
-          ? const AppEmptyState(
-              title: AppStrings.emptyComics,
-              icon: Icons.local_library_outlined,
-            )
-          : SafeArea(
-              child: RefreshIndicator(
+      body: SafeArea(
+        child: loading
+            ? const _HomeLoadingSkeleton()
+            : errorMessage != null
+            ? AppEmptyState(
+                title: errorMessage!,
+                icon: Icons.cloud_off_outlined,
+                onRetry: fetchData,
+              )
+            : terbaru.isEmpty &&
+                  populerManga.isEmpty &&
+                  populerManhwa.isEmpty &&
+                  populerManhua.isEmpty
+            ? const AppEmptyState(
+                title: AppStrings.emptyComics,
+                icon: Icons.local_library_outlined,
+              )
+            : RefreshIndicator(
                 color: AppColors.primary,
                 backgroundColor: AppColors.surface,
                 onRefresh: fetchData,
@@ -137,7 +137,7 @@ class _HomePageState extends State<HomePage> {
                         autoPlay: widget.isActive,
                       ),
 
-                      const SizedBox(height: AppSizes.paddingL + 2),
+                      const SizedBox(height: AppSizes.paddingM),
 
                       ValueListenableBuilder(
                         valueListenable: Hive.box(
@@ -161,13 +161,14 @@ class _HomePageState extends State<HomePage> {
                                 children: [
                                   SectionTitle(
                                     title: 'Lanjut Baca',
+                                    actionLabel: 'Riwayat',
                                     onTap: _openLibraryHistory,
                                   ),
                                   SizedBox(
-                                    height: 246,
+                                    height: 112,
                                     child: ListView.separated(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSizes.paddingXL - 4,
+                                        horizontal: AppSizes.pagePadding,
                                       ),
                                       scrollDirection: Axis.horizontal,
                                       itemCount: history.length > 10
@@ -198,7 +199,7 @@ class _HomePageState extends State<HomePage> {
                                       },
                                     ),
                                   ),
-                                  const SizedBox(height: AppSizes.paddingXS),
+                                  const SizedBox(height: AppSizes.paddingS),
                                 ],
                               );
                             },
@@ -207,23 +208,23 @@ class _HomePageState extends State<HomePage> {
                       ),
 
                       _HomeRail(
-                        title: "Update Terbaru",
+                        title: 'Update Terbaru',
                         items: terbaru,
                         onViewAll: _openTerbaru,
                       ),
 
-                      _HomeRail(title: "Manga", items: populerManga),
+                      _HomeRail(title: 'Manga Populer', items: populerManga),
 
-                      _HomeRail(title: "Manhwa", items: populerManhwa),
+                      _HomeRail(title: 'Manhwa Populer', items: populerManhwa),
 
-                      _HomeRail(title: "Manhua", items: populerManhua),
+                      _HomeRail(title: 'Manhua Populer', items: populerManhua),
 
-                      const SizedBox(height: AppSizes.paddingL + 2),
+                      const SizedBox(height: AppSizes.paddingXL),
                     ],
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -297,13 +298,14 @@ class _HomeRail extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final spacing = AppSizes.paddingS + 2;
+    const spacing = AppSizes.paddingM;
     final availableWidth =
         MediaQuery.sizeOf(context).width -
-        (AppSizes.paddingL * 2) -
+        (AppSizes.pagePadding * 2) -
         (spacing * 2);
     final cardWidth = availableWidth / 2.65;
-    final railHeight = cardWidth / 0.44;
+    final coverHeight = cardWidth / 0.68;
+    final railHeight = coverHeight + 66;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,7 +314,9 @@ class _HomeRail extends StatelessWidget {
         SizedBox(
           height: railHeight,
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingL),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSizes.pagePadding,
+            ),
             scrollDirection: Axis.horizontal,
             itemExtent: cardWidth + spacing,
             itemCount: items.length,
@@ -321,8 +325,77 @@ class _HomeRail extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: AppSizes.paddingS + 2),
+        const SizedBox(height: AppSizes.paddingS),
       ],
+    );
+  }
+}
+
+class _HomeLoadingSkeleton extends StatelessWidget {
+  const _HomeLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: AppColors.surface,
+      highlightColor: AppColors.surfaceElevated,
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSizes.pagePadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _box(width: 132, height: 38, radius: AppSizes.radiusM),
+                const Spacer(),
+                _box(width: 38, height: 38, radius: AppSizes.radiusM),
+                const SizedBox(width: 8),
+                _box(width: 38, height: 38, radius: AppSizes.radiusM),
+                const SizedBox(width: 8),
+                _box(width: 38, height: 38, radius: AppSizes.radiusM),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _box(width: double.infinity, height: 316, radius: 20),
+            const SizedBox(height: 24),
+            _box(width: 140, height: 20, radius: 6),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _box(width: 120, height: 20, radius: 6),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+                const SizedBox(width: 12),
+                Expanded(child: _box(height: 185, radius: AppSizes.comicCardRadius)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _box({double? width, required double height, required double radius}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(radius),
+      ),
     );
   }
 }

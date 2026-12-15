@@ -142,33 +142,34 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.radiusXL),
+        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Drag handle
             Center(
               child: Container(
-                width: 40,
+                width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  color: AppColors.borderStrong,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
                 ),
               ),
             ),
             const SizedBox(height: AppSizes.paddingM),
 
-            // Header
             Row(
               children: [
                 const Icon(
                   Icons.tune_rounded,
                   color: AppColors.primary,
-                  size: 22,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 const Text(
@@ -176,7 +177,7 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Spacer(),
@@ -196,8 +197,9 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                     child: const Text(
                       'Reset',
                       style: TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.primary,
                         fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -205,13 +207,12 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
             ),
             const SizedBox(height: AppSizes.paddingM),
 
-            // Section 1: Tipe Komik
             const Text(
               'Tipe Komik',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSizes.paddingS),
@@ -221,22 +222,20 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
               children: ComicTypeFilter.values.map((type) {
                 final isSelected = selectedType == type;
                 return ChoiceChip(
-                  label: Text(
-                    type == ComicTypeFilter.manga
-                        ? '🇯🇵 ${type.label}'
-                        : type == ComicTypeFilter.manhwa
-                        ? '🇰🇷 ${type.label}'
-                        : type == ComicTypeFilter.manhua
-                        ? '🇨🇳 ${type.label}'
-                        : type.label,
-                  ),
+                  label: Text(type.label),
                   selected: isSelected,
+                  showCheckmark: false,
                   selectedColor: AppColors.primary,
                   backgroundColor: AppColors.surfaceAlt,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.black : AppColors.textPrimary,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13,
+                    color: isSelected
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 12.5,
                   ),
                   side: BorderSide(
                     color: isSelected ? AppColors.primary : AppColors.border,
@@ -251,13 +250,12 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
             ),
             const SizedBox(height: AppSizes.paddingL),
 
-            // Section 2: Urutan (Sort)
             const Text(
               'Urutan',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSizes.paddingS),
@@ -269,12 +267,18 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                 return ChoiceChip(
                   label: Text(sort.label),
                   selected: isSelected,
+                  showCheckmark: false,
                   selectedColor: AppColors.primary,
                   backgroundColor: AppColors.surfaceAlt,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.black : AppColors.textPrimary,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13,
+                    color: isSelected
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 12.5,
                   ),
                   side: BorderSide(
                     color: isSelected ? AppColors.primary : AppColors.border,
@@ -289,13 +293,12 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
             ),
             const SizedBox(height: AppSizes.paddingL),
 
-            // Section 3: Status Komik
             const Text(
               'Status Komik',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSizes.paddingS),
@@ -307,12 +310,18 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                 return ChoiceChip(
                   label: Text(status.label),
                   selected: isSelected,
+                  showCheckmark: false,
                   selectedColor: AppColors.primary,
                   backgroundColor: AppColors.surfaceAlt,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.black : AppColors.textPrimary,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13,
+                    color: isSelected
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 12.5,
                   ),
                   side: BorderSide(
                     color: isSelected ? AppColors.primary : AppColors.border,
@@ -327,13 +336,12 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
             ),
             const SizedBox(height: AppSizes.paddingL),
 
-            // Section 4: Genre
             const Text(
               'Genre',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSizes.paddingS),
@@ -349,11 +357,20 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                     return ChoiceChip(
                       label: const Text('Semua Genre'),
                       selected: isSelected,
+                      showCheckmark: false,
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surfaceAlt,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusPill,
+                        ),
+                      ),
                       labelStyle: TextStyle(
-                        color: isSelected ? Colors.black : AppColors.textPrimary,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
                         fontSize: 12,
                       ),
                       side: BorderSide(
@@ -374,11 +391,18 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                   return ChoiceChip(
                     label: Text(genre),
                     selected: isSelected,
+                    showCheckmark: false,
                     selectedColor: AppColors.primary,
                     backgroundColor: AppColors.surfaceAlt,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    ),
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.black : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                      fontWeight:
+                          isSelected ? FontWeight.w800 : FontWeight.w600,
                       fontSize: 12,
                     ),
                     side: BorderSide(
@@ -395,19 +419,10 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
             ),
             const SizedBox(height: AppSizes.paddingXL),
 
-            // Submit button
             SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 0,
-                ),
                 onPressed: () {
                   final result = ComicFilterData(
                     type: selectedType,
@@ -418,13 +433,7 @@ class _ComicFilterSheetState extends State<ComicFilterSheet> {
                   widget.onApply(result);
                   Navigator.pop(context);
                 },
-                child: const Text(
-                  'Terapkan Filter',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: const Text('Terapkan Filter'),
               ),
             ),
           ],

@@ -193,12 +193,29 @@ class _ProfilePageState extends State<ProfilePage> {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSizes.paddingXL,
-            AppSizes.paddingL,
-            AppSizes.paddingXL,
+            AppSizes.pagePadding,
+            AppSizes.paddingM,
+            AppSizes.pagePadding,
             AppSizes.paddingXL,
           ),
           children: [
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Profil',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ],
+            ),
             const SizedBox(height: AppSizes.paddingM),
             ProfileHero(
               name: name,
@@ -206,7 +223,7 @@ class _ProfilePageState extends State<ProfilePage> {
               avatarUrl: avatarUrl,
               initial: _initial(name),
             ),
-            const SizedBox(height: AppSizes.paddingXL + 2),
+            const SizedBox(height: AppSizes.paddingL + 4),
             ProfileSettingsSection(
               title: 'Account',
               children: [
@@ -381,13 +398,21 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppSizes.paddingM),
             ],
             if (signedIn) ...[
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: AppSizes.paddingM),
-              ProfileSettingsRow(
-                icon: Icons.logout_rounded,
-                title: 'Logout',
-                value: authLoading ? 'Loading' : null,
-                onTap: authLoading ? null : _signOut,
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusL),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ProfileSettingsRow(
+                  icon: Icons.logout_rounded,
+                  title: 'Keluar Akun',
+                  value: authLoading ? 'Memproses...' : null,
+                  onTap: authLoading ? null : _signOut,
+                ),
               ),
             ],
           ],

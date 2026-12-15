@@ -13,8 +13,7 @@ class SearchGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingL),
-
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
       sliver: SliverGrid(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
@@ -23,14 +22,11 @@ class SearchGrid extends StatelessWidget {
           childCount: results.length,
           addAutomaticKeepAlives: false,
         ),
-
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-
-          crossAxisSpacing: AppSizes.paddingS + 2,
-          mainAxisSpacing: AppSizes.paddingM + 2,
-
-          childAspectRatio: 0.42,
+          crossAxisSpacing: AppSizes.paddingM,
+          mainAxisSpacing: AppSizes.paddingL,
+          childAspectRatio: 0.46,
         ),
       ),
     );

@@ -43,20 +43,21 @@ class _AppNavbarState extends State<AppNavbar> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         AppSizes.paddingM,
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         AppSizes.paddingM,
       ),
       child: Row(
         children: [
-          const _NavbarLogo(),
-          const SizedBox(width: 8),
           if (widget.searchController == null) ...[
+            const _NavbarBrand(),
             const Spacer(),
             _NavbarIcon(icon: Icons.search_rounded, onTap: widget.onSearch),
             const SizedBox(width: 8),
           ] else ...[
+            const _NavbarLogoMark(),
+            const SizedBox(width: 10),
             Expanded(
               child: _NavbarSearchField(
                 controller: widget.searchController!,
@@ -98,25 +99,69 @@ class _AppNavbarState extends State<AppNavbar> {
   }
 }
 
-class _NavbarLogo extends StatelessWidget {
-  const _NavbarLogo();
+class _NavbarBrand extends StatelessWidget {
+  const _NavbarBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _NavbarLogoMark(),
+        const SizedBox(width: 10),
+        RichText(
+          text: const TextSpan(
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.4,
+            ),
+            children: [
+              TextSpan(
+                text: 'RYU',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              TextSpan(
+                text: 'KOMIK',
+                style: TextStyle(color: AppColors.primary),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NavbarLogoMark extends StatelessWidget {
+  const _NavbarLogoMark();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 42,
-      height: 42,
+      width: 38,
+      height: 38,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusM + 1),
-        border: Border.all(color: AppColors.border),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.primaryDark],
+        ),
+        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: const Text(
         'R',
         style: TextStyle(
-          color: AppColors.primary,
-          fontSize: 20,
+          color: AppColors.textPrimary,
+          fontSize: 19,
           fontWeight: FontWeight.w900,
         ),
       ),
@@ -169,10 +214,10 @@ class _NavbarSearchFieldState extends State<_NavbarSearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 42,
+      height: 40,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSizes.radiusM + 1),
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppSizes.radiusM),
         border: Border.all(color: AppColors.border),
       ),
       child: TextField(
@@ -181,24 +226,30 @@ class _NavbarSearchFieldState extends State<_NavbarSearchField> {
         style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
         onChanged: widget.onChanged,
         decoration: InputDecoration(
+          filled: false,
           hintText: AppStrings.searchHint,
-          hintStyle: const TextStyle(color: AppColors.textMuted),
+          hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
           prefixIcon: const Icon(
             Icons.search_rounded,
             color: AppColors.textMuted,
-            size: 20,
+            size: 19,
           ),
           suffixIcon: widget.controller.text.isEmpty
               ? null
               : IconButton(
                   onPressed: widget.onClear,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                  ),
                   icon: const Icon(
                     Icons.close_rounded,
                     color: AppColors.textMuted,
-                    size: 20,
+                    size: 18,
                   ),
                 ),
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
         ),
       ),
@@ -228,20 +279,22 @@ class _NavbarIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 38,
+            height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isActive ? AppColors.primarySoft : AppColors.surface,
-              borderRadius: BorderRadius.circular(AppSizes.radiusM + 1),
+              color: isActive ? AppColors.primarySoft : AppColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppSizes.radiusM),
               border: Border.all(
-                color: isActive ? AppColors.primary : AppColors.border,
+                color: isActive
+                    ? AppColors.primary.withValues(alpha: 0.7)
+                    : AppColors.border.withValues(alpha: 0.65),
               ),
             ),
             child: Icon(
               icon,
-              color: isActive ? AppColors.primary : AppColors.textSecondary,
-              size: 22,
+              color: isActive ? AppColors.primary : AppColors.textPrimary,
+              size: 20,
             ),
           ),
           if (hasBadge)
@@ -251,9 +304,10 @@ class _NavbarIcon extends StatelessWidget {
               child: Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surfaceAlt, width: 1.4),
                 ),
               ),
             ),
@@ -278,33 +332,37 @@ class _NavbarAccount extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        width: 42,
-        height: 42,
+        width: 38,
+        height: 38,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSizes.radiusM + 1),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppSizes.radiusM),
+          border: Border.all(
+            color: user != null
+                ? AppColors.primary.withValues(alpha: 0.55)
+                : AppColors.border.withValues(alpha: 0.65),
+          ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppSizes.radiusM - 1),
+          borderRadius: BorderRadius.circular(AppSizes.radiusM - 2),
           child: avatarUrl == null
               ? Container(
                   alignment: Alignment.center,
                   color: user == null
-                      ? AppColors.surface
+                      ? AppColors.surfaceAlt
                       : AppColors.primarySoft,
                   child: user == null
                       ? const Icon(
                           Icons.person_outline_rounded,
-                          color: AppColors.textSecondary,
-                          size: 22,
+                          color: AppColors.textPrimary,
+                          size: 20,
                         )
                       : Text(
                           initial,
                           style: const TextStyle(
                             color: AppColors.primary,
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -320,7 +378,7 @@ class _NavbarAccount extends StatelessWidget {
                         initial,
                         style: const TextStyle(
                           color: AppColors.primary,
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.w900,
                         ),
                       ),

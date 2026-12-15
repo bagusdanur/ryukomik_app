@@ -10,84 +10,57 @@ class TerbaruLoadingGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingL),
-
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
       sliver: SliverGrid(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
-              children: [
-                Expanded(
-                  child: Shimmer.fromColors(
-                    baseColor: AppColors.surface,
-
-                    highlightColor: AppColors.surfaceAlt,
-
+            return Shimmer.fromColors(
+              baseColor: AppColors.surface,
+              highlightColor: AppColors.surfaceElevated,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 0.68,
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-
                         borderRadius: BorderRadius.circular(
                           AppSizes.comicCardRadius,
                         ),
                       ),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: AppSizes.paddingS),
-
-                Shimmer.fromColors(
-                  baseColor: AppColors.surface,
-
-                  highlightColor: AppColors.surfaceAlt,
-
-                  child: Container(
+                  const SizedBox(height: AppSizes.paddingS),
+                  Container(
                     height: 12,
                     width: double.infinity,
-
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-
-                      borderRadius: BorderRadius.circular(AppSizes.radiusS / 2),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: AppSizes.paddingXS + 2),
-
-                Shimmer.fromColors(
-                  baseColor: AppColors.surface,
-
-                  highlightColor: AppColors.surfaceAlt,
-
-                  child: Container(
+                  const SizedBox(height: 6),
+                  Container(
                     height: 10,
-                    width: 60,
-
+                    width: 64,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-
-                      borderRadius: BorderRadius.circular(AppSizes.radiusS / 2),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
           childCount: 12,
           addAutomaticKeepAlives: false,
         ),
-
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-
-          crossAxisSpacing: AppSizes.paddingS + 2,
-          mainAxisSpacing: AppSizes.paddingM + 2,
-
-          childAspectRatio: 0.56,
+          crossAxisSpacing: AppSizes.paddingM,
+          mainAxisSpacing: AppSizes.paddingL,
+          childAspectRatio: 0.46,
         ),
       ),
     );

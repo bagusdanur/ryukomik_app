@@ -42,12 +42,13 @@ class _RankingPageState extends State<RankingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: FutureBuilder<List<LeaderboardEntryModel>>(
           future: futureLeaderboard,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const AppLoading(message: 'Memuat leaderboard...');
+              return const AppLoading(message: 'Memuat peringkat...');
             }
 
             if (snapshot.hasError) {
@@ -76,9 +77,9 @@ class _RankingPageState extends State<RankingPage> {
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
-                  AppSizes.paddingL,
-                  AppSizes.paddingL,
-                  AppSizes.paddingL,
+                  AppSizes.pagePadding,
+                  AppSizes.paddingM,
+                  AppSizes.pagePadding,
                   AppSizes.paddingXL,
                 ),
                 children: [
@@ -106,26 +107,31 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Leaderboard',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 22,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppSizes.radiusPill),
               ),
-              const SizedBox(height: AppSizes.paddingXS),
-              Text(
-                'Ranking berdasarkan XP dan total baca chapter',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Peringkat',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Pembaca teraktif berdasarkan XP dan total chapter',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.textMuted,
           ),
         ),
       ],
@@ -141,20 +147,21 @@ class _LeaderboardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isTopThree = entry.rank <= 3;
     final accent = _rankAccent(entry.rank);
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: highlighted
-            ? AppColors.primarySoft.withValues(alpha: 0.2)
-            : AppColors.surface.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+        color: highlighted ? AppColors.primarySoft : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.radiusL),
         border: Border.all(
           color: highlighted
-              ? AppColors.primary
-              : accent.withValues(alpha: 0.8),
-          width: entry.rank <= 3 || highlighted ? 1.2 : 1,
+              ? AppColors.primary.withValues(alpha: 0.7)
+              : isTopThree
+              ? accent.withValues(alpha: 0.45)
+              : AppColors.border,
+          width: isTopThree || highlighted ? 1.2 : 1,
         ),
       ),
       child: Column(
@@ -163,38 +170,81 @@ class _LeaderboardCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 28,
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isTopThree
+                      ? accent.withValues(alpha: 0.16)
+                      : AppColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusS + 2),
+                ),
                 child: Text(
                   '#${entry.rank}',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: entry.rank <= 3 ? accent : AppColors.textPrimary,
+                  style: TextStyle(
+                    color: isTopThree ? accent : AppColors.textSecondary,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-              const SizedBox(width: 2),
-              _Avatar(entry: entry, size: 46),
-              const SizedBox(width: AppSizes.paddingS),
+              const SizedBox(width: 10),
+              _Avatar(entry: entry, size: 44, ringColor: isTopThree ? accent : null),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            entry.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isTopThree
+                                ? accent.withValues(alpha: 0.16)
+                                : AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(
+                              AppSizes.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            'Lv ${entry.level}',
+                            style: TextStyle(
+                              color: isTopThree
+                                  ? accent
+                                  : AppColors.textSecondary,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 2),
                     Text(
                       _subtitle(entry),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      style: const TextStyle(
                         color: AppColors.textMuted,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -203,103 +253,35 @@ class _LeaderboardCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSizes.paddingS),
-          Row(
-            children: [
-              Expanded(
-                child: _InfoBadge(
-                  icon: Icons.verified_outlined,
-                  title: 'Badge',
-                  value: entry.rankTitle,
-                  color: accent,
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceAlt.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(AppSizes.radiusM),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _StatItem(
+                    icon: Icons.verified_outlined,
+                    label: entry.rankTitle,
+                    color: isTopThree ? accent : AppColors.secondary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSizes.paddingXS),
-              Expanded(
-                child: _InfoBadge(
-                  icon: Icons.auto_awesome_outlined,
-                  title: 'Level',
-                  value: 'Lv ${entry.level}',
-                  color: AppColors.secondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSizes.paddingXS),
-          Row(
-            children: [
-              Expanded(
-                child: _InfoBadge(
+                const SizedBox(width: 8),
+                _StatItem(
                   icon: Icons.bolt_rounded,
-                  title: 'XP',
-                  value: '${entry.xp}',
+                  label: '${entry.xp} XP',
                   color: AppColors.primary,
                 ),
-              ),
-              const SizedBox(width: AppSizes.paddingXS),
-              Expanded(
-                child: _InfoBadge(
-                  icon: Icons.chrome_reader_mode_outlined,
-                  title: 'Chapter',
-                  value: '${entry.totalChaptersRead}',
+                const SizedBox(width: 12),
+                _StatItem(
+                  icon: Icons.menu_book_rounded,
+                  label: '${entry.totalChaptersRead} Ch',
                   color: AppColors.secondary,
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoBadge extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-  final Color color;
-
-  const _InfoBadge({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 29,
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingS),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt.withValues(alpha: 0.76),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: AppSizes.paddingXS),
-          Expanded(
-            child: RichText(
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              text: TextSpan(
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10.5,
-                ),
-                children: [
-                  TextSpan(text: '$title: '),
-                  TextSpan(
-                    text: value,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
         ],
@@ -308,11 +290,47 @@ class _InfoBadge extends StatelessWidget {
   }
 }
 
+class _StatItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _StatItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Avatar extends StatelessWidget {
   final LeaderboardEntryModel entry;
   final double size;
+  final Color? ringColor;
 
-  const _Avatar({required this.entry, required this.size});
+  const _Avatar({required this.entry, required this.size, this.ringColor});
 
   @override
   Widget build(BuildContext context) {
@@ -328,7 +346,10 @@ class _Avatar extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceAlt,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(
+            color: ringColor?.withValues(alpha: 0.7) ?? AppColors.border,
+            width: ringColor != null ? 1.5 : 1,
+          ),
         ),
         child: Text(
           initial,
@@ -344,7 +365,10 @@ class _Avatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: ringColor?.withValues(alpha: 0.7) ?? AppColors.border,
+          width: ringColor != null ? 1.5 : 1,
+        ),
       ),
       child: ClipOval(
         child: AppCachedImage(
@@ -359,10 +383,10 @@ class _Avatar extends StatelessWidget {
 }
 
 Color _rankAccent(int rank) {
-  if (rank == 1) return const Color(0xFFB68D2D);
-  if (rank == 2) return const Color(0xFF8B94A3);
-  if (rank == 3) return const Color(0xFF9A6740);
-  return AppColors.primary;
+  if (rank == 1) return AppColors.gold;
+  if (rank == 2) return AppColors.silver;
+  if (rank == 3) return AppColors.bronze;
+  return AppColors.secondary;
 }
 
 String _subtitle(LeaderboardEntryModel entry) {

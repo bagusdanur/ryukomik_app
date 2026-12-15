@@ -20,110 +20,140 @@ class ContinueReadingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final percent = (_progress * 100).round();
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openChapter(context),
-      child: SizedBox(
-        width: 188,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: Container(
+        width: 262,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSizes.radiusL),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
+              borderRadius: BorderRadius.circular(AppSizes.radiusM - 2),
               child: SizedBox(
-                width: 188,
-                height: 158,
+                width: 68,
+                height: 92,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     AppCachedImage(
                       imageUrl: item.thumbnail,
                       fit: BoxFit.cover,
-                      memCacheWidth: 420,
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            AppColors.readerBlack.withValues(alpha: 0.82),
-                          ],
-                        ),
-                      ),
+                      memCacheWidth: 220,
                     ),
                     Positioned(
-                      left: AppSizes.paddingM,
-                      right: AppSizes.paddingM,
-                      bottom: AppSizes.paddingM,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            finished ? 'Selesai' : _chapterLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: AppSizes.paddingS),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: _progress,
-                              minHeight: 4,
-                              backgroundColor: AppColors.textPrimary.withValues(
-                                alpha: 0.22,
+                      right: 5,
+                      bottom: 5,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.readerBlack.withValues(
+                                alpha: 0.45,
                               ),
-                              valueColor: const AlwaysStoppedAnimation(
-                                AppColors.primary,
-                              ),
+                              blurRadius: 6,
                             ),
-                          ),
-                          const SizedBox(height: AppSizes.paddingS),
-                          const Text(
-                            'Continue',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: AppColors.textPrimary,
+                          size: 15,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: AppSizes.paddingM),
-            SizedBox(
-              height: 42,
-              child: Text(
-                item.mangaTitle.isEmpty ? 'Komik' : item.mangaTitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  height: 1.24,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSizes.paddingXS),
-            Text(
-              _timeLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.mangaTitle.isEmpty ? 'Komik' : item.mangaTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.22,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$_chapterLabel · $_timeLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            finished ? 'Selesai dibaca' : 'Lanjutkan',
+                            style: TextStyle(
+                              color: finished
+                                  ? AppColors.success
+                                  : AppColors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            finished ? '100%' : '$percent%',
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusPill,
+                        ),
+                        child: LinearProgressIndicator(
+                          value: finished ? 1.0 : _progress,
+                          minHeight: 4,
+                          backgroundColor: AppColors.surfaceElevated,
+                          valueColor: AlwaysStoppedAnimation(
+                            finished ? AppColors.success : AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],

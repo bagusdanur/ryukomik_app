@@ -19,10 +19,9 @@ class _SynopsisSectionState extends State<SynopsisSection> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSizes.paddingXL - 4,
-        vertical: AppSizes.paddingS + 2,
+        horizontal: AppSizes.pagePadding,
+        vertical: AppSizes.paddingM,
       ),
-
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(AppSizes.paddingL),
@@ -31,50 +30,54 @@ class _SynopsisSectionState extends State<SynopsisSection> {
           borderRadius: BorderRadius.circular(AppSizes.radiusL),
           border: Border.all(color: AppColors.border),
         ),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
-            const Text(
-              'Synopsis',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 3.5,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Sinopsis',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
             ),
-
-            const SizedBox(height: AppSizes.paddingS + 2),
-
+            const SizedBox(height: 10),
             Text(
               widget.synopsis,
-
               maxLines: expanded ? null : 4,
-
               overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 height: 1.55,
-                fontSize: 14,
+                fontSize: 13.5,
               ),
             ),
-
-            const SizedBox(height: AppSizes.paddingS + 2),
-
+            const SizedBox(height: 10),
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 setState(() {
                   expanded = !expanded;
                 });
               },
-
               child: Text(
-                expanded ? "Show Less" : "Read More",
-
+                expanded ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya',
                 style: const TextStyle(
                   color: AppColors.primary,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
               ),

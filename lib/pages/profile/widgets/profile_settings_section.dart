@@ -16,20 +16,43 @@ class ProfileSettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSizes.paddingXL),
+      padding: const EdgeInsets.only(bottom: AppSizes.paddingL + 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.secondary,
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: AppSizes.paddingS),
+            child: Text(
+              title.toUpperCase(),
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
             ),
           ),
-          const SizedBox(height: AppSizes.paddingS + 2),
-          ...children,
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppSizes.radiusL),
+              border: Border.all(color: AppColors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i < children.length - 1)
+                    const Divider(
+                      height: 1,
+                      indent: 62,
+                      color: AppColors.border,
+                    ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

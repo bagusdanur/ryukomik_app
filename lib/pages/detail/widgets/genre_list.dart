@@ -10,38 +10,30 @@ class GenreList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (genres.isEmpty) return const SizedBox.shrink();
+
     return SizedBox(
-      height: 42,
-
+      height: 34,
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL - 4),
-
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
         scrollDirection: Axis.horizontal,
-
         itemCount: genres.length,
-
         itemBuilder: (context, index) {
           return Container(
             margin: const EdgeInsets.only(right: AppSizes.paddingS),
-
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingL),
-
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: AppColors.surfaceAlt,
-
-              borderRadius: BorderRadius.circular(AppSizes.radiusM),
-
+              borderRadius: BorderRadius.circular(AppSizes.radiusPill),
               border: Border.all(color: AppColors.border),
             ),
-
             child: Center(
               child: Text(
                 genres[index],
-
                 style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

@@ -83,42 +83,45 @@ class _MainNavigationPageState extends State<MainNavigationPage>
         }),
       ),
 
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        height: 72,
-        backgroundColor: AppColors.background,
-        indicatorColor: AppColors.surfaceAlt,
-        animationDuration: const Duration(milliseconds: 120),
-        onDestinationSelected: (index) {
-          _selectTab(index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Browse',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.military_tech_outlined),
-            selectedIcon: Icon(Icons.military_tech_rounded),
-            label: 'Ranking',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.local_library_outlined),
-            selectedIcon: Icon(Icons.local_library_rounded),
-            label: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: currentIndex,
+          animationDuration: const Duration(milliseconds: 180),
+          onDestinationSelected: (index) {
+            _selectTab(index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore_rounded),
+              label: 'Jelajah',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.military_tech_outlined),
+              selectedIcon: Icon(Icons.military_tech_rounded),
+              label: 'Peringkat',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.local_library_outlined),
+              selectedIcon: Icon(Icons.local_library_rounded),
+              label: 'Pustaka',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+          ],
+        ),
       ),
     );
   }

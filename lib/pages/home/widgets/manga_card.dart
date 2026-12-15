@@ -15,7 +15,7 @@ class MangaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = AppSizes.paddingS + 2;
+    final spacing = AppSizes.paddingM;
     final cardWidth = width ?? _cardWidthFor(context, spacing);
 
     return RepaintBoundary(
@@ -40,33 +40,81 @@ class MangaCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 0.68,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: AppCachedImage(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSizes.comicCardRadius),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppCachedImage(
                         imageUrl: manga.image,
                         width: double.infinity,
                         height: double.infinity,
                         fit: BoxFit.cover,
-                        borderRadius: BorderRadius.circular(AppSizes.radiusM),
                         memCacheWidth: 320,
                       ),
-                    ),
-
-                    Positioned(
-                      top: AppSizes.paddingS,
-                      left: AppSizes.paddingS,
-                      child: MangaOriginBadge(
-                        origin: manga.origin,
-                        genre: manga.genre,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.55, 1.0],
+                            colors: [
+                              Colors.transparent,
+                              AppColors.readerBlack.withValues(alpha: 0.84),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        top: 7,
+                        left: 7,
+                        child: MangaOriginBadge(
+                          origin: manga.origin,
+                          genre: manga.genre,
+                        ),
+                      ),
+                      if (manga.chapter.isNotEmpty)
+                        Positioned(
+                          left: 7,
+                          right: 7,
+                          bottom: 7,
+                          child: Align(
+                            alignment: Alignment.bottomLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.readerBlack.withValues(
+                                  alpha: 0.72,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                manga.chapter,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-
-              const SizedBox(height: AppSizes.paddingS),
-
+              const SizedBox(height: 8),
               SizedBox(
                 height: 34,
                 child: Text(
@@ -76,36 +124,24 @@ class MangaCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    height: 1.2,
+                    fontSize: 12.5,
+                    height: 1.25,
                   ),
                 ),
               ),
-
-              const SizedBox(height: 4),
-
-              Text(
-                manga.chapter.isNotEmpty ? manga.chapter : '-',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+              if (manga.waktu.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  manga.waktu,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 3),
-
-              Text(
-                manga.waktu.isNotEmpty ? manga.waktu : '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 10,
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -116,7 +152,7 @@ class MangaCard extends StatelessWidget {
   double _cardWidthFor(BuildContext context, double spacing) {
     final availableWidth =
         MediaQuery.sizeOf(context).width -
-        (AppSizes.paddingL * 2) -
+        (AppSizes.pagePadding * 2) -
         (spacing * 2);
     return availableWidth / 2.65;
   }

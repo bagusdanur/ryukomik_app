@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../core/constants/app_sizes.dart';
 import '../../core/constants/manga_source.dart';
 import '../../core/constants/storage_boxes.dart';
 import '../../core/services/api_service.dart';
@@ -198,11 +199,11 @@ class _DetailPageState extends State<DetailPage> {
                     if (lastRead == null) return const SizedBox.shrink();
 
                     return Positioned(
-                      bottom: 20,
-                      left: 20,
-                      right: 20,
+                      bottom: AppSizes.paddingL,
+                      left: AppSizes.pagePadding,
+                      right: AppSizes.pagePadding,
                       child: StartReadingButton(
-                        title: 'Baca Terakhir',
+                        title: 'Lanjut Baca',
                         chapter: _chapterLabel(lastRead.chapterTitle),
                         onTap: () {
                           Navigator.push(
@@ -254,18 +255,21 @@ class _DetailPageState extends State<DetailPage> {
         return Container(
           height: height,
           decoration: const BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppSizes.radiusXL),
+            ),
+            border: Border(top: BorderSide(color: AppColors.border)),
           ),
           child: Column(
             children: [
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
-                width: 56,
-                height: 5,
+                width: 44,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.textMuted,
-                  borderRadius: BorderRadius.circular(99),
+                  color: AppColors.borderStrong,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
                 ),
               ),
               Expanded(
@@ -324,7 +328,12 @@ class _StickyTopActions extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSizes.pagePadding,
+          AppSizes.paddingM,
+          AppSizes.pagePadding,
+          0,
+        ),
         child: Row(
           children: [
             _circleButton(Icons.arrow_back_rounded, onBack),
@@ -336,7 +345,7 @@ class _StickyTopActions extends StatelessWidget {
               onBookmark,
               active: bookmarked,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -354,16 +363,18 @@ class _StickyTopActions extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(99),
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusPill,
+                        ),
                         border: Border.all(
                           color: AppColors.background,
-                          width: 2,
+                          width: 1.8,
                         ),
                       ),
                       child: Text(
                         commentCount > 99 ? '99+' : '$commentCount',
                         style: const TextStyle(
-                          color: AppColors.background,
+                          color: AppColors.textPrimary,
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
                         ),
@@ -387,22 +398,29 @@ class _StickyTopActions extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        width: 44,
-        height: 44,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
-          color: active ? AppColors.primarySoft : AppColors.background,
+          color: active
+              ? AppColors.primarySoft.withValues(alpha: 0.94)
+              : AppColors.readerBlack.withValues(alpha: 0.62),
           shape: BoxShape.circle,
+          border: Border.all(
+            color: active
+                ? AppColors.primary.withValues(alpha: 0.65)
+                : AppColors.textPrimary.withValues(alpha: 0.14),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: AppColors.readerBlack.withValues(alpha: 0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Icon(
           icon,
-          size: 22,
+          size: 20,
           color: active ? AppColors.primary : AppColors.textPrimary,
         ),
       ),

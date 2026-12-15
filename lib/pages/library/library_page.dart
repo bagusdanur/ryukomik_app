@@ -79,9 +79,9 @@ class _LibraryPageState extends State<LibraryPage>
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AppSizes.paddingXL - 4,
-                        AppSizes.paddingL,
-                        AppSizes.paddingXL - 4,
+                        AppSizes.pagePadding,
+                        AppSizes.paddingM,
+                        AppSizes.pagePadding,
                         AppSizes.paddingM,
                       ),
                       child: _LibraryHeader(
@@ -105,9 +105,9 @@ class _LibraryPageState extends State<LibraryPage>
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AppSizes.paddingXL - 4,
+                        AppSizes.pagePadding,
                         0,
-                        AppSizes.paddingXL - 4,
+                        AppSizes.pagePadding,
                         AppSizes.paddingM,
                       ),
                       child: _LibrarySearchField(
@@ -133,11 +133,12 @@ class _LibraryPageState extends State<LibraryPage>
                     ),
                     Container(
                       margin: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.paddingXL - 4,
+                        horizontal: AppSizes.pagePadding,
                       ),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+                        borderRadius: BorderRadius.circular(AppSizes.radiusM + 2),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: TabBar(
@@ -145,20 +146,23 @@ class _LibraryPageState extends State<LibraryPage>
                         onTap: (_) => _cancelSelection(),
                         indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
-                        indicator: const BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppSizes.radiusM),
-                          ),
+                        indicator: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(AppSizes.radiusM - 2),
                         ),
-                        labelColor: AppColors.primary,
+                        labelColor: AppColors.textPrimary,
                         unselectedLabelColor: AppColors.textMuted,
                         labelStyle: const TextStyle(
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                         ),
+                        unselectedLabelStyle: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                         tabs: const [
-                          Tab(text: 'History'),
-                          Tab(text: 'Bookmark'),
+                          Tab(height: 38, text: 'Riwayat'),
+                          Tab(height: 38, text: 'Bookmark'),
                         ],
                       ),
                     ),
@@ -299,9 +303,9 @@ class _HistoryList extends StatelessWidget {
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         0,
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         AppSizes.paddingXL,
       ),
       itemCount: groups.length,
@@ -366,15 +370,15 @@ class _BookmarkList extends StatelessWidget {
 
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         0,
-        AppSizes.paddingXL - 4,
+        AppSizes.pagePadding,
         AppSizes.paddingXL,
       ),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        crossAxisSpacing: AppSizes.paddingS + 2,
-        mainAxisSpacing: AppSizes.paddingM,
+        crossAxisSpacing: AppSizes.paddingM,
+        mainAxisSpacing: AppSizes.paddingL,
         childAspectRatio: 0.46,
       ),
       itemCount: bookmarks.length,
@@ -454,20 +458,31 @@ class _LibraryHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                selecting ? '$selectedCount dipilih' : 'Library',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    selecting ? '$selectedCount dipilih' : 'Pustaka',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSizes.paddingXS),
+              const SizedBox(height: 6),
               Text(
                 selecting
                     ? 'Pilih item yang mau dihapus'
-                    : 'Riwayat baca terakhir',
-                style: const TextStyle(color: AppColors.textMuted),
+                    : 'Riwayat baca dan komik tersimpan',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
@@ -807,56 +822,72 @@ class _BookmarkCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 0.68,
-            child: Stack(
-              children: [
-                AppCachedImage(
-                  imageUrl: item.thumbnail,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  borderRadius: BorderRadius.circular(AppSizes.comicCardRadius),
-                  memCacheWidth: 320,
-                ),
-                if (selecting)
-                  Positioned(
-                    top: 1,
-                    right: 1,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.readerBlack.withValues(alpha: 0.62),
-                        borderRadius: BorderRadius.circular(
-                          AppSizes.radiusS - 2,
-                        ),
-                      ),
-                      child: Transform.scale(
-                        scale: 0.82,
-                        child: Checkbox(
-                          value: selected,
-                          onChanged: (_) => onToggle(),
-                          activeColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.textPrimary),
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
-                        ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppSizes.comicCardRadius),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AppCachedImage(
+                    imageUrl: item.thumbnail,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 320,
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.6, 1.0],
+                        colors: [
+                          Colors.transparent,
+                          AppColors.readerBlack.withValues(alpha: 0.72),
+                        ],
                       ),
                     ),
                   ),
-              ],
+                  if (selecting)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.readerBlack.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.textPrimary.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: AppColors.textPrimary,
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: AppSizes.paddingS),
+          const SizedBox(height: 8),
           Text(
             item.title.isEmpty ? 'Komik' : item.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
             ),
           ),
           const SizedBox(height: AppSizes.paddingXS),

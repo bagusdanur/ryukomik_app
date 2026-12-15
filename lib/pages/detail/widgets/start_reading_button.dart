@@ -20,83 +20,77 @@ class StartReadingButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 64,
-
-        padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingL),
-
+        height: 60,
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingM + 2),
         decoration: BoxDecoration(
-          color: onTap == null ? AppColors.surface : AppColors.primary,
-
+          gradient: onTap == null
+              ? null
+              : const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [AppColors.primary, AppColors.primaryDark],
+                ),
+          color: onTap == null ? AppColors.surface : null,
           borderRadius: BorderRadius.circular(AppSizes.radiusL),
-          border: Border.all(
-            color: onTap == null ? AppColors.border : AppColors.primary,
-          ),
+          border: onTap == null ? Border.all(color: AppColors.border) : null,
+          boxShadow: onTap == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
-
         child: Row(
           children: [
             Container(
               width: 38,
               height: 38,
-
               decoration: BoxDecoration(
                 color: AppColors.textPrimary.withValues(
-                  alpha: onTap == null ? 0.08 : 0.16,
+                  alpha: onTap == null ? 0.08 : 0.2,
                 ),
-
                 shape: BoxShape.circle,
               ),
-
               child: const Icon(
                 Icons.play_arrow_rounded,
-
                 color: AppColors.textPrimary,
-                size: 26,
+                size: 24,
               ),
             ),
-
             const SizedBox(width: AppSizes.paddingM),
-
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-
                 crossAxisAlignment: CrossAxisAlignment.start,
-
                 children: [
                   Text(
                     title,
-
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
-
-                      fontSize: 15,
+                      fontSize: 14.5,
                     ),
                   ),
-
-                  const SizedBox(height: 2),
-
+                  const SizedBox(height: 1),
                   Text(
                     chapter,
-
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-
+                    style: TextStyle(
+                      color: AppColors.textPrimary.withValues(alpha: 0.85),
                       fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
-
             const Icon(
               Icons.chevron_right_rounded,
-
-              size: 28,
+              size: 26,
               color: AppColors.textPrimary,
             ),
           ],

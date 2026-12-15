@@ -600,7 +600,7 @@ class _CommentsSectionState extends State<CommentsSection> {
             ),
             style: IconButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.background,
+              foregroundColor: AppColors.textPrimary,
               disabledBackgroundColor: AppColors.surfaceAlt,
               disabledForegroundColor: AppColors.textMuted,
             ),
@@ -902,9 +902,9 @@ class _CommentsSectionState extends State<CommentsSection> {
   }
 
   Color _levelBadgeColor(int level) {
-    if (level >= 20) return const Color(0xFFF4C542);
+    if (level >= 20) return AppColors.gold;
     if (level >= 10) return AppColors.primary;
-    if (level >= 5) return const Color(0xFF53D17D);
+    if (level >= 5) return AppColors.success;
     return AppColors.textMuted;
   }
 

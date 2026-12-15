@@ -36,20 +36,22 @@ class MangaOriginBadge extends StatelessWidget {
     }
 
     return Container(
-      width: 30,
-      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.surfaceAlt.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(AppSizes.radiusS),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.readerBlack.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(AppSizes.radiusS - 1),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.14),
+          width: 0.8,
+        ),
       ),
       child: CountryFlag.fromCountryCode(
         countryCode,
         theme: const ImageTheme(
-          width: 24,
-          height: 16,
+          width: 18,
+          height: 13,
           shape: RoundedRectangle(2),
         ),
       ),

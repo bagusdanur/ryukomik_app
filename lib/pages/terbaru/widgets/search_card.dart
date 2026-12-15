@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_sizes.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_cached_image.dart';
@@ -31,52 +32,66 @@ class SearchCard extends StatelessWidget {
         onTap: openDetail,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
             AspectRatio(
               aspectRatio: 0.68,
-
-              child: AppCachedImage(
-                imageUrl: manga.image,
-                width: double.infinity,
-                height: double.infinity,
-                fit: BoxFit.cover,
-                borderRadius: BorderRadius.circular(12),
-                memCacheWidth: 360,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSizes.comicCardRadius),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppCachedImage(
+                      imageUrl: manga.image,
+                      width: double.infinity,
+                      height: double.infinity,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 360,
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.6, 1.0],
+                          colors: [
+                            Colors.transparent,
+                            AppColors.readerBlack.withValues(alpha: 0.72),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-
-            const SizedBox(height: 6),
-
+            const SizedBox(height: 8),
             SizedBox(
-              height: 32,
+              height: 34,
               child: Text(
                 manga.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
                 ),
               ),
             ),
-
-            const SizedBox(height: 2),
-
-            SizedBox(
-              height: 14,
-              child: Text(
+            if (manga.update.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
                 manga.update,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textMuted,
-                  fontSize: 11,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

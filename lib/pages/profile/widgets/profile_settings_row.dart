@@ -24,15 +24,23 @@ class ProfileSettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSizes.radiusM),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSizes.paddingXS,
-          vertical: AppSizes.paddingS + 4,
+          horizontal: AppSizes.paddingM + 2,
+          vertical: AppSizes.paddingM,
         ),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.textPrimary, size: 24),
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(AppSizes.radiusS + 2),
+              ),
+              child: Icon(icon, color: AppColors.textPrimary, size: 19),
+            ),
             const SizedBox(width: AppSizes.paddingM),
             Expanded(
               child: Row(
@@ -44,8 +52,8 @@ class ProfileSettingsRow extends StatelessWidget {
                       overflow: TextOverflow.visible,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -57,10 +65,10 @@ class ProfileSettingsRow extends StatelessWidget {
               ),
             ),
             if (value != null) ...[
-              const SizedBox(width: AppSizes.paddingM),
+              const SizedBox(width: AppSizes.paddingS),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.38,
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.34,
                 ),
                 child: Align(
                   alignment: Alignment.centerRight,
@@ -70,12 +78,20 @@ class ProfileSettingsRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
+              ),
+            ],
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMuted,
+                size: 18,
               ),
             ],
           ],
