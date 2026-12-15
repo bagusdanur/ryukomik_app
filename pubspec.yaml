@@ -45,7 +45,6 @@ dependencies:
   url_launcher: ^6.3.2
   package_info_plus: ^10.1.0
   image_picker: ^1.2.2
-  startapp_sdk: ^1.0.1
 
 dev_dependencies:
   flutter_test:

@@ -6,10 +6,6 @@
         android:label="Ryukomik"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- Start.io (StartApp) App ID -->
-        <meta-data
-            android:name="com.startapp.sdk.APPLICATION_ID"
-            android:value="208326493" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

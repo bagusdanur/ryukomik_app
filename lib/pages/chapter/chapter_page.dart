@@ -8,7 +8,6 @@ import '../../core/constants/manga_source.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/comment_service.dart';
 import '../../core/services/demo_preview_data.dart';
-import '../../core/services/startapp_ad_service.dart';
 import '../../core/services/xp_service.dart';
 import '../../core/storage/history_storage.dart';
 import '../../core/storage/reading_progress_storage.dart';
@@ -73,7 +72,6 @@ class _ChapterPageState extends State<ChapterPage> {
   double readerProgress = 0;
   ReadingProgressModel? savedProgress;
   bool restoringProgress = false;
-  bool adChapterRecorded = false;
   final Set<String> _precachedChapterImages = <String>{};
   int _lastChapterPrecacheIndex = -1;
   static const String _doujindesuImageProxyBase =
@@ -153,10 +151,6 @@ class _ChapterPageState extends State<ChapterPage> {
       unawaited(_saveReadingHistory(data));
       unawaited(_awardReadXp());
       unawaited(_loadCommentCount());
-      if (!adChapterRecorded) {
-        adChapterRecorded = true;
-        unawaited(StartAppAdService.instance.recordChapterOpened());
-      }
       final progress = savedProgress;
       final startIndex = progress == null
           ? 0
@@ -442,18 +436,21 @@ class _ChapterPageState extends State<ChapterPage> {
         return Container(
           height: height,
           decoration: const BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppSizes.radiusXL),
+            ),
+            border: Border(top: BorderSide(color: AppColors.border)),
           ),
           child: Column(
             children: [
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
-                width: 56,
-                height: 5,
+                width: 44,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.textMuted,
-                  borderRadius: BorderRadius.circular(99),
+                  color: AppColors.borderStrong,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
                 ),
               ),
               Expanded(
@@ -642,48 +639,83 @@ class _ChapterPageState extends State<ChapterPage> {
                         ),
                 ),
 
-                if (showUI)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-
-                    child: ChapterTopbar(
-                      title: chapter!.title,
-                      onComments: _showCommentsSheet,
-                      commentCount: commentCount,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    ignoring: !showUI,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: showUI ? 1 : 0,
+                      child: ChapterTopbar(
+                        title: chapter!.title,
+                        subtitle: widget.mangaTitle,
+                        onComments: _showCommentsSheet,
+                        commentCount: commentCount,
+                      ),
                     ),
                   ),
+                ),
 
-                if (showUI)
-                  Positioned(
-                    top: MediaQuery.of(context).padding.top + 58,
-                    left: 20,
-                    right: 20,
-                    child: _ReaderProgress(
-                      value: effectiveProgress,
-                      label: progressLabel,
-                      modeLabel: continuousMode ? 'Scroll' : 'Page',
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    ignoring: !showUI,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: showUI ? 1 : 0,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              AppColors.readerBlack.withValues(alpha: 0.92),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSizes.pagePadding,
+                              AppSizes.paddingM,
+                              AppSizes.pagePadding,
+                              AppSizes.paddingM,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _ReaderProgress(
+                                  value: effectiveProgress,
+                                  label: progressLabel,
+                                  modeLabel: continuousMode
+                                      ? 'Scroll'
+                                      : 'Halaman',
+                                ),
+                                const SizedBox(height: 10),
+                                ChapterBottombar(
+                                  onSettings: openSettings,
+                                  autoScroll: autoScroll,
+                                  hasPrev: chapter!.prev.isNotEmpty,
+                                  hasNext: chapter!.next.isNotEmpty,
+                                  onPrev: openPrevChapter,
+                                  onNext: openNextChapter,
+                                  onPlay: toggleAutoScroll,
+                                  onMenu: () => Navigator.pop(context),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-
-                if (showUI)
-                  Positioned(
-                    bottom: 24,
-                    left: 20,
-                    right: 20,
-
-                    child: ChapterBottombar(
-                      onSettings: openSettings,
-                      autoScroll: autoScroll,
-                      hasPrev: chapter!.prev.isNotEmpty,
-                      hasNext: chapter!.next.isNotEmpty,
-                      onPrev: openPrevChapter,
-                      onNext: openNextChapter,
-                      onPlay: toggleAutoScroll,
-                      onMenu: () => Navigator.pop(context),
-                    ),
-                  ),
+                ),
               ],
             ),
     );
@@ -715,43 +747,47 @@ class _ReaderProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSizes.paddingM,
-        vertical: AppSizes.paddingS,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(AppSizes.radiusM),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+        border: Border.all(color: AppColors.borderStrong),
       ),
       child: Row(
         children: [
-          Text(
-            modeLabel,
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+            ),
+            child: Text(
+              modeLabel,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-          const SizedBox(width: AppSizes.paddingM),
+          const SizedBox(width: 10),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(AppSizes.radiusPill),
               child: LinearProgressIndicator(
                 value: value.clamp(0.0, 1.0),
                 minHeight: 5,
-                backgroundColor: AppColors.surfaceAlt,
+                backgroundColor: AppColors.surfaceElevated,
                 valueColor: const AlwaysStoppedAnimation(AppColors.primary),
               ),
             ),
           ),
-          const SizedBox(width: AppSizes.paddingS + 2),
+          const SizedBox(width: 10),
           Text(
             label,
             style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
+              color: AppColors.textPrimary,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
             ),
           ),

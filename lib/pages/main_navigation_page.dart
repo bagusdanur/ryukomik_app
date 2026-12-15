@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/constants/app_sizes.dart';
 import '../core/constants/manga_source.dart';
 import '../core/services/presence_service.dart';
 import '../core/services/notification_service.dart';
@@ -66,6 +67,7 @@ class _MainNavigationPageState extends State<MainNavigationPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Stack(
         children: List.generate(5, (index) {
           final active = currentIndex == index;
@@ -82,46 +84,9 @@ class _MainNavigationPageState extends State<MainNavigationPage>
           );
         }),
       ),
-
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: currentIndex,
-          animationDuration: const Duration(milliseconds: 180),
-          onDestinationSelected: (index) {
-            _selectTab(index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore_rounded),
-              label: 'Jelajah',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.military_tech_outlined),
-              selectedIcon: Icon(Icons.military_tech_rounded),
-              label: 'Peringkat',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.local_library_outlined),
-              selectedIcon: Icon(Icons.local_library_rounded),
-              label: 'Pustaka',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profil',
-            ),
-          ],
-        ),
+      bottomNavigationBar: _RyukomikBottomBar(
+        currentIndex: currentIndex,
+        onSelect: _selectTab,
       ),
     );
   }
@@ -163,4 +128,139 @@ class _MainNavigationPageState extends State<MainNavigationPage>
       activeSource = source;
     });
   }
+}
+
+class _RyukomikBottomBar extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
+
+  const _RyukomikBottomBar({
+    required this.currentIndex,
+    required this.onSelect,
+  });
+
+  static const List<_BottomNavItem> _items = [
+    _BottomNavItem(
+      label: 'Beranda',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    _BottomNavItem(
+      label: 'Jelajah',
+      icon: Icons.explore_outlined,
+      activeIcon: Icons.explore_rounded,
+    ),
+    _BottomNavItem(
+      label: 'Peringkat',
+      icon: Icons.military_tech_outlined,
+      activeIcon: Icons.military_tech_rounded,
+    ),
+    _BottomNavItem(
+      label: 'Pustaka',
+      icon: Icons.local_library_outlined,
+      activeIcon: Icons.local_library_rounded,
+    ),
+    _BottomNavItem(
+      label: 'Profil',
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.background,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppSizes.radiusXL - 2),
+              border: Border.all(color: AppColors.borderStrong),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.readerBlack.withValues(alpha: 0.55),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              children: List.generate(_items.length, (index) {
+                final item = _items[index];
+                final active = index == currentIndex;
+
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelect(index),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? AppColors.primarySoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusL),
+                        border: Border.all(
+                          color: active
+                              ? AppColors.primary.withValues(alpha: 0.45)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            active ? item.activeIcon : item.icon,
+                            size: active ? 22 : 21,
+                            color: active
+                                ? AppColors.primary
+                                : AppColors.textMuted,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: active
+                                  ? AppColors.textPrimary
+                                  : AppColors.textMuted,
+                              fontSize: 10.5,
+                              fontWeight: active
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavItem {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+
+  const _BottomNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+  });
 }

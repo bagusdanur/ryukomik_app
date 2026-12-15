@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/constants/supabase_config.dart';
 import 'core/constants/storage_boxes.dart';
 import 'core/services/app_update_service.dart';
-import 'core/services/startapp_ad_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_loading.dart';
 import 'core/widgets/app_error_state.dart';
@@ -38,8 +37,6 @@ Future<void> _bootstrapApp() async {
     Hive.openBox(StorageBoxes.readingProgress),
     Hive.openBox(StorageBoxes.apiCache),
   ]);
-
-  unawaited(StartAppAdService.instance.init());
 }
 
 class MyApp extends StatefulWidget {

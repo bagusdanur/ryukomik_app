@@ -26,7 +26,7 @@ class DetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 430,
+      height: 365,
       child: Stack(
         fit: StackFit.expand,
         children: [

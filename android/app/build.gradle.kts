@@ -57,8 +57,4 @@ flutter {
     source = "../.."
 }
 
-// The Flutter plugin uses a dynamic native SDK range. Keep reproducible builds
-// on the current Android toolchain instead of pulling SDK 37-only releases.
-configurations.configureEach {
-    resolutionStrategy.force("com.startapp:inapp-sdk:5.2.6")
-}
+

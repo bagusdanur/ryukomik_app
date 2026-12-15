@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -8,7 +6,6 @@ import '../../core/constants/manga_source.dart';
 import '../../core/constants/storage_boxes.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/comment_service.dart';
-import '../../core/services/monetag_ad_service.dart';
 import '../../core/storage/bookmark_storage.dart';
 import '../../core/storage/history_storage.dart';
 import '../../core/theme/app_colors.dart';
@@ -16,6 +13,7 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_loading.dart';
 import '../../models/bookmark_model.dart';
 import '../../models/detail_model.dart';
+import '../../models/reading_history_model.dart';
 
 import 'widgets/detail_header.dart';
 import 'widgets/genre_list.dart';
@@ -46,7 +44,6 @@ class _DetailPageState extends State<DetailPage> {
   bool loading = true;
   int commentCount = 0;
   String? errorMessage;
-  bool adDetailRecorded = false;
 
   @override
   void initState() {
@@ -67,10 +64,6 @@ class _DetailPageState extends State<DetailPage> {
         detail = data;
         loading = false;
       });
-      if (!adDetailRecorded) {
-        adDetailRecorded = true;
-        unawaited(MonetagAdService.instance.recordDetailOpened());
-      }
       _loadCommentCount();
     } catch (_) {
       if (!mounted) return;
@@ -99,13 +92,35 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
+  void _openChapter({
+    required String chapterSlug,
+    required String chapterTitle,
+    MangaSource? source,
+  }) {
+    final current = detail;
+    if (current == null || chapterSlug.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChapterPage(
+          slug: chapterSlug,
+          source: source ?? widget.source,
+          mangaTitle: current.title,
+          mangaSlug: widget.slug,
+          mangaThumbnail: current.thumbnail,
+          chapterTitle: chapterTitle,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       body: loading
-          ? const AppLoading()
+          ? const AppLoading(message: 'Memuat detail komik...')
           : errorMessage != null
           ? AppEmptyState(
               title: errorMessage!,
@@ -118,6 +133,7 @@ class _DetailPageState extends State<DetailPage> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ValueListenableBuilder(
                             valueListenable: Hive.box(
@@ -140,7 +156,61 @@ class _DetailPageState extends State<DetailPage> {
                             },
                           ),
 
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 14),
+
+                          ValueListenableBuilder(
+                            valueListenable: Hive.box(
+                              StorageBoxes.readingHistory,
+                            ).listenable(),
+                            builder: (context, historyBox, _) {
+                              final lastRead = HistoryStorage.getLatestForManga(
+                                widget.slug,
+                                source: widget.source,
+                              );
+
+                              return ValueListenableBuilder(
+                                valueListenable: Hive.box(
+                                  StorageBoxes.bookmarks,
+                                ).listenable(),
+                                builder: (context, bookmarkBox, _) {
+                                  final bookmarked = BookmarkStorage.contains(
+                                    widget.slug,
+                                    source: widget.source,
+                                  );
+
+                                  return _DetailQuickActionBar(
+                                    detail: detail!,
+                                    lastRead: lastRead,
+                                    bookmarked: bookmarked,
+                                    commentCount: commentCount,
+                                    chapterLabelBuilder: _chapterLabel,
+                                    onPrimaryTap: () {
+                                      if (lastRead != null) {
+                                        _openChapter(
+                                          chapterSlug: lastRead.chapterSlug,
+                                          chapterTitle: lastRead.chapterTitle,
+                                          source: lastRead.source,
+                                        );
+                                        return;
+                                      }
+                                      if (detail!.chapters.isNotEmpty) {
+                                        final first = detail!.chapters.first;
+                                        _openChapter(
+                                          chapterSlug: first.slug,
+                                          chapterTitle: first.title,
+                                        );
+                                      }
+                                    },
+                                    onBookmarkTap: () =>
+                                        _toggleBookmark(detail!),
+                                    onCommentsTap: _showCommentsSheet,
+                                  );
+                                },
+                              );
+                            },
+                          ),
+
+                          const SizedBox(height: 16),
 
                           GenreList(genres: detail!.genres),
 
@@ -154,7 +224,7 @@ class _DetailPageState extends State<DetailPage> {
                             mangaThumbnail: detail!.thumbnail,
                           ),
 
-                          const SizedBox(height: 120),
+                          const SizedBox(height: 112),
                         ],
                       ),
                     ),
@@ -205,21 +275,11 @@ class _DetailPageState extends State<DetailPage> {
                       child: StartReadingButton(
                         title: 'Lanjut Baca',
                         chapter: _chapterLabel(lastRead.chapterTitle),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ChapterPage(
-                                slug: lastRead.chapterSlug,
-                                source: lastRead.source,
-                                mangaTitle: detail!.title,
-                                mangaSlug: widget.slug,
-                                mangaThumbnail: detail!.thumbnail,
-                                chapterTitle: lastRead.chapterTitle,
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openChapter(
+                          chapterSlug: lastRead.chapterSlug,
+                          chapterTitle: lastRead.chapterTitle,
+                          source: lastRead.source,
+                        ),
                       ),
                     );
                   },
@@ -305,6 +365,194 @@ class _DetailPageState extends State<DetailPage> {
     }
 
     return trimmed.length > 16 ? trimmed.substring(0, 16).trim() : trimmed;
+  }
+}
+
+class _DetailQuickActionBar extends StatelessWidget {
+  final DetailModel detail;
+  final ReadingHistoryModel? lastRead;
+  final bool bookmarked;
+  final int commentCount;
+  final String Function(String) chapterLabelBuilder;
+  final VoidCallback onPrimaryTap;
+  final VoidCallback onBookmarkTap;
+  final VoidCallback onCommentsTap;
+
+  const _DetailQuickActionBar({
+    required this.detail,
+    required this.lastRead,
+    required this.bookmarked,
+    required this.commentCount,
+    required this.chapterLabelBuilder,
+    required this.onPrimaryTap,
+    required this.onBookmarkTap,
+    required this.onCommentsTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasChapters = detail.chapters.isNotEmpty;
+    final hasHistory = lastRead != null;
+    final buttonTitle = hasHistory ? 'Lanjut Baca' : 'Mulai Baca';
+    final buttonSub = hasHistory
+        ? chapterLabelBuilder(lastRead!.chapterTitle)
+        : hasChapters
+        ? chapterLabelBuilder(detail.chapters.first.title)
+        : 'Belum ada chapter';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pagePadding),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: hasChapters || hasHistory ? onPrimaryTap : null,
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  gradient: hasChapters || hasHistory
+                      ? const LinearGradient(
+                          colors: [AppColors.primary, AppColors.primaryDark],
+                        )
+                      : null,
+                  color: hasChapters || hasHistory ? null : AppColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusM + 2),
+                  boxShadow: hasChapters || hasHistory
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.3),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.textPrimary.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: AppColors.textPrimary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            buttonTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            buttonSub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.82,
+                              ),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          _ActionPillButton(
+            icon: bookmarked
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
+            label: bookmarked ? 'Tersimpan' : 'Simpan',
+            active: bookmarked,
+            onTap: onBookmarkTap,
+          ),
+          const SizedBox(width: 8),
+          _ActionPillButton(
+            icon: Icons.chat_bubble_outline_rounded,
+            label: commentCount > 0 ? '$commentCount' : 'Komen',
+            onTap: onCommentsTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionPillButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _ActionPillButton({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: active ? AppColors.primarySoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSizes.radiusM + 2),
+          border: Border.all(
+            color: active
+                ? AppColors.primary.withValues(alpha: 0.65)
+                : AppColors.border,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: active ? AppColors.primary : AppColors.textPrimary,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? AppColors.primary : AppColors.textSecondary,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
