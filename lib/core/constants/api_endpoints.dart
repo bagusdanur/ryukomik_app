@@ -55,7 +55,7 @@ class ApiEndpoints {
     if (uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         _isSekteImageHost(uri.host.toLowerCase())) {
-      return '$_base/luvyaa/image?url=${Uri.encodeComponent(value)}';
+      return '$_base/sekte/image?url=${Uri.encodeComponent(value)}';
     }
 
     return value;
@@ -94,6 +94,9 @@ class ApiEndpoints {
     }
 
     final host = uri.host.toLowerCase();
+    if (_isSekteImageHost(host)) {
+      return '$_base/sekte/image?url=${Uri.encodeComponent(trimmed)}';
+    }
     if (_isKiryuuCoverHost(host)) {
       return '$_base/kiryuu/image?url=${Uri.encodeComponent(trimmed)}';
     }

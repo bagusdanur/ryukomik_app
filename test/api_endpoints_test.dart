@@ -24,13 +24,13 @@ void main() {
       );
     });
 
-    test('proxies sekte cover and chapter hosts through backend image route', () {
+    test('proxies sekte cover and chapter hosts through /sekte/image route', () {
       final cover = ApiEndpoints.normalizeImageUrl(
         'https://sektedoujin.cc/uploads/covers/sample.jpg',
       );
       expect(
         cover,
-        '${ApiEndpoints.baseUrl}/luvyaa/image?url=${Uri.encodeComponent('https://sektedoujin.cc/uploads/covers/sample.jpg')}',
+        '${ApiEndpoints.baseUrl}/sekte/image?url=${Uri.encodeComponent('https://sektedoujin.cc/uploads/covers/sample.jpg')}',
       );
 
       final chapterImg = ApiEndpoints.normalizeImageUrl(
@@ -38,7 +38,7 @@ void main() {
       );
       expect(
         chapterImg,
-        '${ApiEndpoints.baseUrl}/luvyaa/image?url=${Uri.encodeComponent('https://cdnasu.xyz/wp-content/uploads/2026/12/000-24.jpg')}',
+        '${ApiEndpoints.baseUrl}/sekte/image?url=${Uri.encodeComponent('https://cdnasu.xyz/wp-content/uploads/2026/12/000-24.jpg')}',
       );
     });
   });
