@@ -44,18 +44,27 @@ class ApiEndpoints {
     return value;
   }
 
-  /// Returns required auth/referer headers for loading cover & chapter images.
+  static const String _browserUserAgent =
+      'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+  /// Returns required auth/referer/user-agent headers for loading cover & chapter images.
   static Map<String, String> imageHeadersFor(String rawUrl) {
     final normalized = normalizeImageUrl(rawUrl);
     final uri = Uri.tryParse(normalized);
     if (uri == null) return const {};
 
     final host = uri.host.toLowerCase();
+    final headers = <String, String>{
+      'User-Agent': _browserUserAgent,
+      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    };
+
     if (host == backendHost) {
-      return {
-        if (_tempBearerToken.isNotEmpty)
-          'Authorization': 'Bearer $_tempBearerToken',
-      };
+      if (_tempBearerToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $_tempBearerToken';
+      }
+      return headers;
     }
 
     if (host == 'sektedoujin.cc' ||
@@ -69,7 +78,8 @@ class ApiEndpoints {
         host == 'cdnfgo.xyz' ||
         host == 'uqni.net' ||
         host.endsWith('.uqni.net')) {
-      return const {'Referer': 'https://sektedoujin.cc/'};
+      headers['Referer'] = 'https://sektedoujin.cc/';
+      return headers;
     }
 
     if (host == 'pic.desu.xxx' ||
@@ -83,10 +93,11 @@ class ApiEndpoints {
         host.endsWith('.doujindesu.tv') ||
         host == 'doujindesu.com' ||
         host.endsWith('.doujindesu.com')) {
-      return const {'Referer': 'https://doujin.desu.xxx/'};
+      headers['Referer'] = 'https://doujin.desu.xxx/';
+      return headers;
     }
 
-    return const {};
+    return headers;
   }
 
   static String home(MangaSource source) => '$_base/${source.path}/home';

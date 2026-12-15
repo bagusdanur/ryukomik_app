@@ -38,7 +38,11 @@ class ApiService {
     return trimmed.split('/').where((part) => part.isNotEmpty).last;
   }
 
-  static Future<dynamic> _getJson(String url, {Duration? cacheDuration}) async {
+  static Future<dynamic> _getJson(
+    String url, {
+    Duration? cacheDuration,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     final maxAge = cacheDuration;
 
     if (maxAge != null) {
@@ -49,7 +53,7 @@ class ApiService {
     try {
       final response = await http
           .get(Uri.parse(url), headers: ApiEndpoints.defaultHeaders)
-          .timeout(const Duration(seconds: 12));
+          .timeout(timeout);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final staleBody = ApiCacheStorage.getStale(url);
@@ -106,7 +110,11 @@ class ApiService {
   }) async {
     final json = await _getJson(
       ApiEndpoints.chapter(source, slug),
-      cacheDuration: const Duration(hours: 12),
+      // Signed S3 URLs (such as doujindesu) expire, so keep cache shorter for them.
+      cacheDuration: source == MangaSource.doujindesu
+          ? const Duration(minutes: 30)
+          : const Duration(hours: 6),
+      timeout: const Duration(seconds: 25),
     );
 
     return ChapterReaderModel.fromJson(json);

@@ -11,6 +11,7 @@ import '../../core/services/profile_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/admin_stats_model.dart';
 import '../../models/admin_user_model.dart';
+import '../../models/app_update_config_model.dart';
 import '../../models/bug_report_model.dart';
 import '../../models/profile_model.dart';
 import 'widgets/app_management_panel.dart';
@@ -35,12 +36,14 @@ class _AdminPageState extends State<AdminPage> {
 
   ProfileModel? currentProfile;
   AdminStatsModel stats = AdminStatsModel.empty();
+  AppUpdateConfigModel? appConfig;
   List<AdminUserModel> users = const [];
   List<BugReportModel> bugReports = const [];
   _AdminTab activeTab = _AdminTab.overview;
   String bugStatusFilter = 'all';
   bool loadingProfile = true;
   bool loadingData = false;
+  bool savingAppConfig = false;
   bool searching = false;
   String? busyUserId;
   String? busyReportId;
@@ -104,12 +107,14 @@ class _AdminPageState extends State<AdminPage> {
         adminService.getStats(),
         adminService.searchUsers(searchController.text),
         bugReportService.getAdminReports(status: bugStatusFilter),
+        adminService.getAppConfig().catchError((_) => null),
       ]);
       if (!mounted) return;
       setState(() {
         stats = results[0] as AdminStatsModel;
         users = results[1] as List<AdminUserModel>;
         bugReports = results[2] as List<BugReportModel>;
+        appConfig = results[3] as AppUpdateConfigModel?;
         lastStatsUpdatedAt = DateTime.now();
       });
     } on PostgrestException catch (error) {
@@ -406,6 +411,12 @@ class _AdminPageState extends State<AdminPage> {
           const SizedBox(height: AppSizes.paddingM),
           _StatsGrid(stats: stats),
           const SizedBox(height: AppSizes.paddingL),
+          _AppUpdateConfigCard(
+            config: appConfig,
+            saving: savingAppConfig,
+            onEdit: _showEditAppConfigSheet,
+          ),
+          const SizedBox(height: AppSizes.paddingL),
           const AppManagementPanel(),
           const SizedBox(height: AppSizes.paddingXL),
           _SectionHeader(title: 'Laporan Bug', value: '${bugStats.total}'),
@@ -478,6 +489,205 @@ class _AdminPageState extends State<AdminPage> {
   void _activate30(AdminUserModel user) => _activate(user, 30);
 
   void _activate90(AdminUserModel user) => _activate(user, 90);
+
+  Future<void> _showEditAppConfigSheet() async {
+    final current = appConfig;
+    final minCtrl = TextEditingController(
+      text: current?.minimumVersion ?? '1.0.3',
+    );
+    final latestCtrl = TextEditingController(
+      text: current?.latestVersion ?? '1.0.3',
+    );
+    final urlCtrl = TextEditingController(
+      text: current?.updateUrl ?? 'https://sites.google.com/view/ryukomik/download',
+    );
+    final msgCtrl = TextEditingController(
+      text:
+          current?.message ??
+          'Versi Ryukomik yang kamu gunakan sudah tidak didukung. Silakan update untuk melanjutkan.',
+    );
+
+    final submitted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              AppSizes.pagePadding,
+              AppSizes.paddingM,
+              AppSizes.pagePadding,
+              MediaQuery.paddingOf(sheetContext).bottom + AppSizes.paddingL,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppSizes.radiusXL),
+              ),
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderStrong,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.paddingM),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.system_update_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Atur Versi & Link Update APK',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'APK dengan versi di bawah Versi Minimum akan langsung terkunci ke halaman Update Dibutuhkan.',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.paddingL),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: minCtrl,
+                          style: const TextStyle(color: AppColors.textPrimary),
+                          decoration: const InputDecoration(
+                            labelText: 'Versi Minimum',
+                            hintText: '1.0.3',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: latestCtrl,
+                          style: const TextStyle(color: AppColors.textPrimary),
+                          decoration: const InputDecoration(
+                            labelText: 'Versi Terbaru',
+                            hintText: '1.0.3',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSizes.paddingM),
+                  TextField(
+                    controller: urlCtrl,
+                    keyboardType: TextInputType.url,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Link Download / Update',
+                      hintText: 'https://sites.google.com/view/ryukomik/download',
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.paddingM),
+                  TextField(
+                    controller: msgCtrl,
+                    minLines: 2,
+                    maxLines: 4,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Pesan Update',
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.paddingL),
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (minCtrl.text.trim().isEmpty ||
+                            latestCtrl.text.trim().isEmpty ||
+                            urlCtrl.text.trim().isEmpty) {
+                          return;
+                        }
+                        Navigator.pop(sheetContext, true);
+                      },
+                      child: const Text('Simpan Konfigurasi'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    final minVer = minCtrl.text.trim();
+    final latestVer = latestCtrl.text.trim();
+    final updateUrl = urlCtrl.text.trim();
+    final updateMsg = msgCtrl.text.trim();
+    minCtrl.dispose();
+    latestCtrl.dispose();
+    urlCtrl.dispose();
+    msgCtrl.dispose();
+
+    if (submitted != true || !mounted) return;
+
+    setState(() {
+      savingAppConfig = true;
+    });
+
+    try {
+      final updated = await adminService.updateAppConfig(
+        minimumVersion: minVer,
+        latestVersion: latestVer,
+        updateUrl: updateUrl,
+        message: updateMsg,
+      );
+      if (!mounted) return;
+      setState(() {
+        appConfig = updated;
+      });
+      _showMessage(
+        'Konfigurasi update disimpan (Min: ${updated.minimumVersion}).',
+      );
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final hint = error.message.contains('admin_update_app_config')
+          ? 'Jalankan supabase/sql/add_admin_app_config_rpc.sql dulu di Supabase SQL Editor.'
+          : error.message;
+      _showMessage(hint);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Konfigurasi update gagal disimpan.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          savingAppConfig = false;
+        });
+      }
+    }
+  }
 
   void _showMessage(String value) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1051,6 +1261,197 @@ class _MiniMetric extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _AppUpdateConfigCard extends StatelessWidget {
+  final AppUpdateConfigModel? config;
+  final bool saving;
+  final VoidCallback onEdit;
+
+  const _AppUpdateConfigCard({
+    required this.config,
+    required this.saving,
+    required this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final minVer = config?.minimumVersion ?? '-';
+    final latestVer = config?.latestVersion ?? '-';
+    final updateUrl = config?.updateUrl ?? '-';
+    final updateMsg = config?.message ?? '-';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 3.5,
+              height: 16,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Update & Force Update APK',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: saving ? null : onEdit,
+              icon: saving
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : const Icon(Icons.edit_rounded, size: 15),
+              label: const Text(
+                'Atur',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSizes.radiusL),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _ConfigPill(
+                      label: 'Minimum',
+                      value: minVer,
+                      accent: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ConfigPill(
+                      label: 'Terbaru',
+                      value: latestVer,
+                      accent: AppColors.success,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'LINK DOWNLOAD',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                updateUrl,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'PESAN UPDATE',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                updateMsg,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConfigPill extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _ConfigPill({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: TextStyle(
+              color: accent,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

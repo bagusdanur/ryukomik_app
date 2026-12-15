@@ -547,7 +547,7 @@ class _ChapterPageState extends State<ChapterPage> {
     if (start == _lastChapterPrecacheIndex) return;
     _lastChapterPrecacheIndex = start;
 
-    const preloadCount = 5;
+    const preloadCount = 2;
     final end = (start + preloadCount).clamp(0, data.images.length);
     final urls = data.images
         .sublist(start, end)
@@ -599,7 +599,7 @@ class _ChapterPageState extends State<ChapterPage> {
                       ? ListView.builder(
                           controller: scrollController,
                           padding: EdgeInsets.zero,
-                          cacheExtent: 1400,
+                          cacheExtent: 350,
 
                           itemCount: chapter!.images.length,
 
@@ -607,6 +607,7 @@ class _ChapterPageState extends State<ChapterPage> {
                             return ChapterImage(
                               image: _chapterImageUrl(chapter!.images[index]),
                               highQuality: highQuality,
+                              pageNumber: index + 1,
                             );
                           },
                         )
@@ -633,6 +634,7 @@ class _ChapterPageState extends State<ChapterPage> {
                                       chapter!.images[index],
                                     ),
                                     highQuality: highQuality,
+                                    pageNumber: index + 1,
                                   ),
                                 ),
                               ),

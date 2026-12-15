@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/admin_stats_model.dart';
 import '../../models/admin_user_model.dart';
+import '../../models/app_update_config_model.dart';
 
 class AdminService {
   const AdminService();
@@ -12,6 +13,48 @@ class AdminService {
     final response = await _client.rpc<List<dynamic>>('admin_get_stats');
     if (response.isEmpty) return AdminStatsModel.empty();
     return AdminStatsModel.fromMap(response.first as Map<dynamic, dynamic>);
+  }
+
+  Future<AppUpdateConfigModel?> getAppConfig({
+    String platform = 'android',
+  }) async {
+    final row = await _client
+        .from('app_config')
+        .select('minimum_version, latest_version, update_url, message')
+        .eq('platform', platform)
+        .maybeSingle();
+
+    if (row == null) return null;
+    return AppUpdateConfigModel.fromMap(row);
+  }
+
+  Future<AppUpdateConfigModel> updateAppConfig({
+    String platform = 'android',
+    required String minimumVersion,
+    required String latestVersion,
+    required String updateUrl,
+    required String message,
+  }) async {
+    final response = await _client.rpc<List<dynamic>>(
+      'admin_update_app_config',
+      params: {
+        'target_platform': platform,
+        'new_minimum_version': minimumVersion.trim(),
+        'new_latest_version': latestVersion.trim(),
+        'new_update_url': updateUrl.trim(),
+        'new_message': message.trim(),
+      },
+    );
+
+    if (response.isEmpty) {
+      throw const PostgrestException(
+        message: 'Konfigurasi update gagal disimpan.',
+      );
+    }
+
+    return AppUpdateConfigModel.fromMap(
+      Map<String, dynamic>.from(response.first as Map),
+    );
   }
 
   Future<List<AdminUserModel>> searchUsers(String query) async {
